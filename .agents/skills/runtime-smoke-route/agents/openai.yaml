@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime Smoke Route"
+  short_description: "Record and replay a first-dialogue smoke route"
+  default_prompt: "Use $runtime-smoke-route to verify this sandbox through the saved first-dialogue route."

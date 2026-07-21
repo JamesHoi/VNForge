@@ -1,0 +1,4 @@
+interface:
+  display_name: "PE Unpack Preflight"
+  short_description: "Detect and validate packed PE analysis inputs"
+  default_prompt: "Use $pe-unpack-preflight to detect packing and prepare a verified PE input before IDA or dynamic analysis."

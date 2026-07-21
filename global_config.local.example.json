@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "tools": {
+    "ida64": {"path": "C:/Path/To/IDA/ida64.exe"},
+    "idat64": {"path": "C:/Path/To/IDA/idat64.exe"},
+    "ida-no-mcp": {"path": "C:/Users/you/AppData/Roaming/Hex-Rays/IDA Pro/plugins/INP.py"}
+  }
+}

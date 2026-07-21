@@ -1,0 +1,10 @@
+# Recreate tools/.venvs/reverse with tools/automation/setup_reverse_env.ps1.
+colorama==0.4.6
+frida==17.16.1
+frida-tools==14.10.4
+pefile==2024.8.26
+Pillow==11.2.1
+prompt_toolkit==3.0.52
+Pygments==2.20.0
+wcwidth==0.8.2
+websockets==13.1

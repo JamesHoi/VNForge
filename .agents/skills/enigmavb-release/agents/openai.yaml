@@ -1,0 +1,4 @@
+interface:
+  display_name: "EnigmaVB Release"
+  short_description: "Package a verified sandbox as one executable"
+  default_prompt: "Use $enigmavb-release to package this verified sandbox into a reproducible release."

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pipeline_state.schema.json",
+  "title": "Galgame technical localization pipeline state",
+  "type": "object",
+  "required": ["schema_version", "project_id", "current_stage", "terminal_target", "stages", "human_inputs", "blockers", "next_action", "updated_at"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "schema_version": {"const": 1},
+    "project_id": {"type": "string", "minLength": 1},
+    "current_stage": {"type": "string", "minLength": 1},
+    "terminal_target": {"const": "waiting-for-human-translation-and-art"},
+    "stages": {
+      "type": "object",
+      "required": ["project_bootstrap", "engine_identification", "tool_resolution", "text_probe", "ui_text_roundtrip", "image_inventory", "image_roundtrip", "patch_build", "sandbox_smoke"],
+      "additionalProperties": false,
+      "properties": {
+        "project_bootstrap": {"$ref": "#/$defs/stage"},
+        "engine_identification": {"$ref": "#/$defs/stage"},
+        "tool_resolution": {"$ref": "#/$defs/stage"},
+        "text_probe": {"$ref": "#/$defs/stage"},
+        "ui_text_roundtrip": {"$ref": "#/$defs/stage"},
+        "image_inventory": {"$ref": "#/$defs/stage"},
+        "image_roundtrip": {"$ref": "#/$defs/stage"},
+        "patch_build": {"$ref": "#/$defs/stage"},
+        "sandbox_smoke": {"$ref": "#/$defs/stage"}
+      }
+    },
+    "human_inputs": {
+      "type": "object",
+      "required": ["translation", "art"],
+      "additionalProperties": false,
+      "properties": {
+        "translation": {"enum": ["not-requested", "waiting", "received"]},
+        "art": {"enum": ["not-requested", "waiting", "received", "not-applicable"]}
+      }
+    },
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "next_action": {"type": "string"},
+    "updated_at": {"type": ["string", "null"]}
+  },
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "required": ["status", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"enum": ["pending", "in_progress", "complete", "not_applicable", "blocked"]},
+        "evidence": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Galgame Image Assets"
+  short_description: "Extract, rebuild, and verify translated game images"
+  default_prompt: "Use $galgame-image-assets to prove a safe image extraction and rebuild roundtrip for this game."

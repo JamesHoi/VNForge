@@ -1,0 +1,42 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "global_config.schema.json",
+  "title": "Galgame tool registry",
+  "type": "object",
+  "required": ["schema_version", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "schema_version": {"const": 1},
+    "local_override": {"type": "string"},
+    "tools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["capabilities", "environment", "repo_candidates", "commands"],
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "environment": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "append"],
+              "additionalProperties": false,
+              "properties": {"name": {"type": "string"}, "append": {"type": "string"}}
+            }
+          },
+          "repo_candidates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^tools(?:/|$)"
+            }
+          },
+          "commands": {"type": "array", "items": {"type": "string"}},
+          "resolver": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "exe": "02_SandBox/game.exe",
+  "recording": "04_Workspace/ocr_state/entry_recording.json",
+  "output_dir": "04_Workspace/ocr_state/output",
+  "window_title": null,
+  "expected": "cn-probe-001",
+  "record": {
+    "window_timeout": 60,
+    "countdown": 1,
+    "ready_timeout": 4.0,
+    "ready_stable_seconds": 1.0,
+    "min_client_width": 640,
+    "min_client_height": 480,
+    "keep_open": false
+  },
+  "replay": {
+    "window_timeout": 60,
+    "startup_delay": 0.3,
+    "ready_timeout": 4.0,
+    "ready_stable_seconds": 1.0,
+    "min_client_width": 640,
+    "min_client_height": 480,
+    "min_event_delay_ms": 0,
+    "min_click_delay_ms": 0,
+    "input_mode": "foreground",
+    "click_burst": 1,
+    "click_hold_ms": 50,
+    "click_interval_ms": 60
+  },
+  "smoke": {
+    "desktop_name": "CodexSmokeDesktop",
+    "window_timeout": 60,
+    "startup_delay": 0.3,
+    "settle_seconds": 1.5,
+    "ready_timeout": 4.0,
+    "ready_stable_seconds": 1.0,
+    "min_client_width": 640,
+    "min_client_height": 480,
+    "min_event_delay_ms": 0,
+    "min_click_delay_ms": 0,
+    "input_mode": "postmessage",
+    "min_confidence": 0.0,
+    "click_burst": 1,
+    "click_hold_ms": 50,
+    "click_interval_ms": 60,
+    "no_replay": false
+  }
+}

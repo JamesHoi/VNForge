@@ -1,0 +1,4 @@
+interface:
+  display_name: "Galgame Tool Resolver"
+  short_description: "Find, hydrate, verify, or replace missing tools"
+  default_prompt: "Use $galgame-tool-resolver to inventory local tools, recover missing capabilities from verified upstreams, and only then build a minimal fallback."

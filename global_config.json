@@ -1,0 +1,237 @@
+{
+  "$schema": "schemas/global_config.schema.json",
+  "schema_version": 1,
+  "local_override": "global_config.local.json",
+  "tools": {
+    "ida64": {
+      "capabilities": ["static-analysis", "decompile", "debug"],
+      "environment": [
+        {"name": "IDA_ROOT", "append": "ida64.exe"}
+      ],
+      "repo_candidates": [],
+      "commands": ["ida64.exe"]
+    },
+    "idat64": {
+      "capabilities": ["batch-static-analysis", "idapython"],
+      "environment": [
+        {"name": "IDA_ROOT", "append": "idat64.exe"}
+      ],
+      "repo_candidates": [],
+      "commands": ["idat64.exe"]
+    },
+    "ida-no-mcp": {
+      "capabilities": ["ai-export", "decompile-export", "string-export"],
+      "environment": [
+        {"name": "APPDATA", "append": "Hex-Rays/IDA Pro/plugins/INP.py"}
+      ],
+      "repo_candidates": [],
+      "commands": []
+    },
+    "frida": {
+      "capabilities": ["dynamic-instrumentation", "api-trace", "memory-inspection"],
+      "environment": [
+        {"name": "GALGAME_REVERSE_VENV", "append": "Scripts/frida.exe"}
+      ],
+      "repo_candidates": ["tools/.venvs/reverse/Scripts/frida.exe"],
+      "commands": ["frida.exe", "frida"]
+    },
+    "python-reverse": {
+      "capabilities": ["frida-python", "pe-resource-analysis"],
+      "environment": [
+        {"name": "GALGAME_REVERSE_VENV", "append": "Scripts/python.exe"}
+      ],
+      "repo_candidates": ["tools/.venvs/reverse/Scripts/python.exe"],
+      "commands": ["python.exe", "python"]
+    },
+    "detect-it-easy": {
+      "capabilities": ["pe-format-detect", "packer-detect", "protector-detect", "compiler-detect", "cli-static-scan"],
+      "environment": [
+        {"name": "DETECT_IT_EASY_ROOT", "append": "diec.exe"},
+        {"name": "DIEC_EXE", "append": ""}
+      ],
+      "repo_candidates": ["tools/DetectItEasy/diec.exe"],
+      "commands": ["diec.exe", "diec"]
+    },
+    "xvolkolak": {
+      "capabilities": ["pe-packer-detect", "emulated-unpack", "automatic-simple-packer-unpack", "pe32-pe64"],
+      "environment": [
+        {"name": "XVOLKOLAK_ROOT", "append": "xvlkc.exe"},
+        {"name": "XVLKC_EXE", "append": ""}
+      ],
+      "repo_candidates": ["tools/XVolkolak/xvlkc.exe"],
+      "commands": ["xvlkc.exe"]
+    },
+    "locale-emulator": {
+      "capabilities": ["japanese-locale-launch", "locale-simulation", "codepage-932-launch", "x86-target"],
+      "environment": [
+        {"name": "LOCALE_EMULATOR_ROOT", "append": "LEProc.exe"},
+        {"name": "LEPROC_EXE", "append": ""}
+      ],
+      "repo_candidates": ["tools/Binaries/Locale.Emulator.2.5.0.1/LEProc.exe"],
+      "commands": ["LEProc.exe"]
+    },
+    "msbuild": {
+      "capabilities": ["msvc-build"],
+      "environment": [
+        {"name": "MSBUILD_EXE", "append": ""}
+      ],
+      "repo_candidates": [],
+      "commands": ["MSBuild.exe", "msbuild"],
+      "resolver": "vswhere-msbuild"
+    },
+    "setdll": {
+      "capabilities": ["pe-import-injection"],
+      "environment": [
+        {"name": "SETDLL_EXE", "append": ""}
+      ],
+      "repo_candidates": [
+        "tools/Binaries/MyTools/setdll.exe",
+        "tools/SetDll/Release/SetDll.exe"
+      ],
+      "commands": ["SetDll.exe", "setdll.exe"]
+    },
+    "enigmavb": {
+      "capabilities": ["single-exe-release"],
+      "environment": [
+        {"name": "ENIGMAVB_EXE", "append": ""}
+      ],
+      "repo_candidates": ["tools/Binaries/EnigmaVirtualBox/enigmavbconsole.exe"],
+      "commands": ["enigmavbconsole.exe"]
+    },
+    "garbro-console": {
+      "capabilities": ["archive-extract", "archive-list", "image-extract", "image-convert"],
+      "environment": [
+        {"name": "GARBRO_CONSOLE", "append": ""}
+      ],
+      "repo_candidates": ["tools/GARbro-Mod/bin/Debug/GARbro.Console.exe"],
+      "commands": ["GARbro.Console.exe"]
+    },
+    "imagemagick": {
+      "capabilities": ["image-convert", "image-inspect", "image-format-roundtrip"],
+      "environment": [
+        {"name": "IMAGEMAGICK_EXE", "append": ""}
+      ],
+      "repo_candidates": [],
+      "commands": ["magick.exe", "magick"]
+    },
+    "krkrtpc": {
+      "capabilities": ["kirikiri-pack"],
+      "environment": [
+        {"name": "KRKRTPC_EXE", "append": ""}
+      ],
+      "repo_candidates": [
+        "tools/galgametools/krkrtpc/krkrtpc.exe",
+        "tools/galgametools/kr2_232r2/kirikiri2/tools/krkrtpc.exe"
+      ],
+      "commands": ["krkrtpc.exe"]
+    },
+    "crage": {
+      "capabilities": ["archive-extract", "plugin-oracle"],
+      "environment": [
+        {"name": "CRAGE_EXE", "append": ""}
+      ],
+      "repo_candidates": [
+        "tools/crass/crage/Release/crage.exe",
+        "tools/galgametools/crass-0.4.14.0-final/crage.exe"
+      ],
+      "commands": ["crage.exe"]
+    },
+    "patch-project-generator": {
+      "capabilities": ["msvc-patch-scaffold", "utf8-patch-project"],
+      "environment": [],
+      "repo_candidates": ["tools/PatchTemplate/scripts/new_patch_project.py"],
+      "commands": []
+    },
+    "universal-injector-framework": {
+      "capabilities": ["patch-framework", "proxy-dll", "locale-aware-self-relaunch", "codepage-lcid-charset-timezone-emulation", "text-api-hook", "font-hook", "file-access-monitor", "file-redirection", "memory-patch", "x86-x64"],
+      "environment": [],
+      "repo_candidates": ["tools/UniversalInjectorFramework/src/UniversalInjectorFramework/UniversalInjectorFramework.vcxproj"],
+      "commands": []
+    },
+    "topcat-text-tool": {
+      "capabilities": ["topcat-tcd3-extract", "topcat-tcd3-pack", "topcat-script-roundtrip"],
+      "environment": [],
+      "repo_candidates": ["tools/TopCatTools/topcat_text_tool.py"],
+      "commands": []
+    },
+    "asmodean-extcd3": {
+      "capabilities": ["topcat-tcd3-extract", "archive-extract", "spdc-extract"],
+      "environment": [
+        {"name": "EXTCD3_EXE", "append": ""}
+      ],
+      "repo_candidates": [
+        "tools/galgametools/asmodean/asmodean tools/extcd3/extcd3.exe"
+      ],
+      "commands": ["extcd3.exe"]
+    },
+    "asmodean-spdc2bmp": {
+      "capabilities": ["spdc-decode", "image-extract", "image-convert"],
+      "environment": [
+        {"name": "SPDC2BMP_EXE", "append": ""}
+      ],
+      "repo_candidates": [
+        "tools/galgametools/asmodean/asmodean tools/extcd3/spdc2bmp.exe"
+      ],
+      "commands": ["spdc2bmp.exe"]
+    },
+    "sextractor": {
+      "capabilities": ["script-text-extract", "script-text-import", "generic-text-regex-extract", "generic-text-regex-import"],
+      "environment": [
+        {"name": "SEXTRACTOR_ENTRYPOINT", "append": ""}
+      ],
+      "repo_candidates": ["tools/SExtractor/run.py"],
+      "commands": []
+    },
+    "python-sextractor": {
+      "capabilities": ["sextractor-runtime", "python-gui-runtime"],
+      "environment": [
+        {"name": "GALGAME_SEXTRACTOR_VENV", "append": "Scripts/python.exe"}
+      ],
+      "repo_candidates": ["tools/.venvs/sextractor/Scripts/python.exe"],
+      "commands": []
+    },
+    "bgi-upkv1": {
+      "capabilities": ["bgi-packfile-extract", "bgi-dsc-decode", "bgi-script-extract"],
+      "environment": [
+        {"name": "BGI_UPKV1_EXE", "append": ""}
+      ],
+      "repo_candidates": [
+        "tools/BGITool/BGIDev/Release/BGIUpkV1.exe"
+      ],
+      "commands": ["BGIUpkV1.exe"]
+    },
+    "bgi-decompress": {
+      "capabilities": ["bgi-cbg-decode", "image-convert"],
+      "environment": [
+        {"name": "BGI_DECOMPRESS_EXE", "append": ""}
+      ],
+      "repo_candidates": [
+        "tools/BGITool/BGIDecompress/Release/BGIDecompress.exe"
+      ],
+      "commands": ["BGIDecompress.exe"]
+    },
+    "bgi-texture-converter": {
+      "capabilities": ["bgi-texture-decode", "bgi-texture-encode", "image-format-roundtrip"],
+      "environment": [
+        {"name": "BGI_TEXTURE_CONVERTER_EXE", "append": ""}
+      ],
+      "repo_candidates": [
+        "tools/BGITool/BGITextureConverter/BGITextureConverter/bin/Release/BGITextureConverter.exe",
+        "tools/BGITool/BGI_INFO/BGITextureConverter.exe"
+      ],
+      "commands": ["BGITextureConverter.exe"]
+    },
+    "bgi-localize": {
+      "capabilities": ["bgi-packfile-extract", "bgi-packfile-pack", "bgi-script-export", "bgi-script-import", "star-text-roundtrip"],
+      "environment": [],
+      "repo_candidates": [],
+      "commands": []
+    },
+    "bgi-image-export": {
+      "capabilities": ["bgi-image-handoff", "bmp-stride-repair", "batch-image-convert"],
+      "environment": [],
+      "repo_candidates": [],
+      "commands": []
+    }
+  }
+}

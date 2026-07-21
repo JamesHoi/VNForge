@@ -1,0 +1,4 @@
+interface:
+  display_name: "Galgame UI Text"
+  short_description: "Extract classic UI and runtime strings"
+  default_prompt: "Use $galgame-ui-text to catalog this game classic UI without generating translations."

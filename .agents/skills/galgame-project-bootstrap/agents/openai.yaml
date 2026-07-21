@@ -1,0 +1,4 @@
+interface:
+  display_name: "Galgame Project Bootstrap"
+  short_description: "Scaffold portable galgame projects safely"
+  default_prompt: "Use $galgame-project-bootstrap to scaffold this new title with the v2 project schema and technical pipeline state."

@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "project.schema.json",
+  "title": "Galgame localization project",
+  "type": "object",
+  "required": ["schema_version", "project", "engine", "runtime", "paths", "archives", "text", "probe", "ui", "images", "patch", "smoke", "research", "tools", "pipeline"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "schema_version": {"const": 2},
+    "project": {
+      "type": "object",
+      "required": ["id", "titles", "developer", "release", "links"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+        "titles": {
+          "type": "object",
+          "required": ["original", "localized", "aliases"],
+          "additionalProperties": false,
+          "properties": {
+            "original": {"type": "string", "minLength": 1},
+            "localized": {"type": "string", "minLength": 1},
+            "aliases": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+          }
+        },
+        "developer": {"type": "string"},
+        "release": {"type": "string"},
+        "links": {"type": "object", "additionalProperties": {"type": ["string", "array"]}}
+      }
+    },
+    "engine": {
+      "type": "object",
+      "required": ["name", "variant", "confidence", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": ["string", "null"]},
+        "variant": {"type": ["string", "null"]},
+        "confidence": {"enum": ["unknown", "low", "medium", "high"]},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["exe", "architecture", "source_code_page", "target_code_page", "window"],
+      "additionalProperties": false,
+      "properties": {
+        "exe": {"$ref": "#/$defs/relativePath"},
+        "architecture": {"enum": ["unknown", "x86", "x64"]},
+        "source_code_page": {"type": ["integer", "null"]},
+        "target_code_page": {"type": ["integer", "null"]},
+        "window": {
+          "type": "object",
+          "required": ["title", "selector"],
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "object",
+              "required": ["original", "localized"],
+              "additionalProperties": false,
+              "properties": {"original": {"type": "string"}, "localized": {"type": "string"}}
+            },
+            "selector": {
+              "type": "object",
+              "required": ["class_name", "top_level_only", "module_instance_only", "require_caption"],
+              "additionalProperties": false,
+              "properties": {
+                "class_name": {"type": ["string", "null"]},
+                "top_level_only": {"type": "boolean"},
+                "module_instance_only": {"type": "boolean"},
+                "require_caption": {"type": "boolean"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "required": ["raw", "game", "sandbox", "patch", "workspace", "translation", "analysis", "assets", "release"],
+      "additionalProperties": {"$ref": "#/$defs/relativePath"}
+    },
+    "archives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "format", "role", "tool_ids"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "path": {"$ref": "#/$defs/relativePath"},
+          "format": {"type": "string"},
+          "role": {"type": "string"},
+          "tool_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+        }
+      }
+    },
+    "text": {
+      "type": "object",
+      "required": ["mode", "automatic_translation", "source", "runtime_output", "encoding", "constraints", "commands"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"const": "manual"},
+        "automatic_translation": {"const": false},
+        "source": {"$ref": "#/$defs/relativePath"},
+        "runtime_output": {"$ref": "#/$defs/relativePath"},
+        "encoding": {"type": "string"},
+        "constraints": {"type": "array", "items": {"type": "string"}},
+        "commands": {"type": "object", "additionalProperties": {"$ref": "#/$defs/command"}}
+      }
+    },
+    "probe": {
+      "type": "object",
+      "required": ["policy", "max_dialogue_lines", "max_ui_strings", "workspace"],
+      "additionalProperties": false,
+      "properties": {
+        "policy": {"const": "technical-only"},
+        "max_dialogue_lines": {"type": "integer", "minimum": 0, "maximum": 1},
+        "max_ui_strings": {"type": "integer", "minimum": 0, "maximum": 3},
+        "workspace": {"$ref": "#/$defs/relativePath"}
+      }
+    },
+    "ui": {
+      "type": "object",
+      "required": ["catalog", "translator_file", "runtime_log", "sources", "apply_mode"],
+      "additionalProperties": false,
+      "properties": {
+        "catalog": {"$ref": "#/$defs/relativePath"},
+        "translator_file": {"$ref": "#/$defs/relativePath"},
+        "runtime_log": {"$ref": "#/$defs/relativePath"},
+        "sources": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "apply_mode": {"enum": ["patch-dll", "sandbox-resource-copy", "script", "none"]}
+      }
+    },
+    "images": {
+      "type": "object",
+      "required": ["required", "catalog", "originals", "handoff", "editable", "rebuilt", "source_archive_ids", "formats", "deployment", "tool_ids", "commands", "roundtrip"],
+      "additionalProperties": false,
+      "properties": {
+        "required": {"type": ["boolean", "null"]},
+        "catalog": {"$ref": "#/$defs/relativePath"},
+        "originals": {"$ref": "#/$defs/relativePath"},
+        "handoff": {"$ref": "#/$defs/relativePath"},
+        "editable": {"$ref": "#/$defs/relativePath"},
+        "rebuilt": {"$ref": "#/$defs/relativePath"},
+        "source_archive_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "formats": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "deployment": {"enum": ["unknown", "loose", "archive", "patch", "none"]},
+        "tool_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "commands": {"type": "object", "additionalProperties": {"$ref": "#/$defs/command"}},
+        "roundtrip": {
+          "type": "object",
+          "required": ["status", "verification", "report"],
+          "additionalProperties": false,
+          "properties": {
+            "status": {"enum": ["pending", "passed", "failed", "not-applicable"]},
+            "verification": {"enum": ["decoded-pixel-equivalence", "visual-and-runtime", "not-applicable"]},
+            "report": {"$ref": "#/$defs/relativePath"}
+          }
+        }
+      }
+    },
+    "patch": {
+      "type": "object",
+      "required": ["project", "output_dll", "generated_config", "deployment"],
+      "additionalProperties": false,
+      "properties": {
+        "project": {"$ref": "#/$defs/relativePath"},
+        "output_dll": {"$ref": "#/$defs/relativePath"},
+        "generated_config": {"$ref": "#/$defs/relativePath"},
+        "deployment": {"enum": ["setdll", "proxy-dll", "loader", "none"]}
+      }
+    },
+    "smoke": {
+      "type": "object",
+      "required": ["config", "recording", "output", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "config": {"$ref": "#/$defs/relativePath"},
+        "recording": {"$ref": "#/$defs/relativePath"},
+        "output": {"$ref": "#/$defs/relativePath"},
+        "expected": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "research": {
+      "type": "object",
+      "required": ["engine_report", "tool_report", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "engine_report": {"$ref": "#/$defs/relativePath"},
+        "tool_report": {"$ref": "#/$defs/relativePath"},
+        "sources": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+      }
+    },
+    "tools": {
+      "type": "object",
+      "required": ["required", "overrides"],
+      "additionalProperties": false,
+      "properties": {
+        "required": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "overrides": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "pipeline": {
+      "type": "object",
+      "required": ["state_file", "terminal_target"],
+      "additionalProperties": false,
+      "properties": {
+        "state_file": {"$ref": "#/$defs/relativePath"},
+        "terminal_target": {"const": "waiting-for-human-translation-and-art"}
+      }
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "not": {"pattern": "^(?:[A-Za-z]:[\\\\/]|[\\\\]{2}|/)"}
+    },
+    "command": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string"}
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["kind", "source", "claim", "checked_at"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["local-signature", "vndb", "kungal", "web", "static", "dynamic"]},
+        "source": {"type": "string"},
+        "claim": {"type": "string"},
+        "checked_at": {"type": "string"}
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.10.35027.167
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SetDll", "..\SetDll\SetDll.vcxproj", "{F61597F9-4606-4D38-8F46-89E22136752E}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Utils", "..\Patch_Utils\Utils.vcxitems", "{618F6DE2-AB3E-428E-9CD6-BFB280A0980E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F61597F9-4606-4D38-8F46-89E22136752E}.Debug|x64.ActiveCfg = Debug|x64
+		{F61597F9-4606-4D38-8F46-89E22136752E}.Debug|x64.Build.0 = Debug|x64
+		{F61597F9-4606-4D38-8F46-89E22136752E}.Debug|x86.ActiveCfg = Debug|Win32
+		{F61597F9-4606-4D38-8F46-89E22136752E}.Debug|x86.Build.0 = Debug|Win32
+		{F61597F9-4606-4D38-8F46-89E22136752E}.Release|x64.ActiveCfg = Release|x64
+		{F61597F9-4606-4D38-8F46-89E22136752E}.Release|x64.Build.0 = Release|x64
+		{F61597F9-4606-4D38-8F46-89E22136752E}.Release|x86.ActiveCfg = Release|Win32
+		{F61597F9-4606-4D38-8F46-89E22136752E}.Release|x86.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {C1D9C516-E767-4F37-B9B5-6D6586E48BE1}
+	EndGlobalSection
+	GlobalSection(SharedMSBuildProjectFiles) = preSolution
+		..\Patch_Utils\Utils.vcxitems*{618f6de2-ab3e-428e-9cd6-bfb280a0980e}*SharedItemsImports = 9
+	EndGlobalSection
+EndGlobal

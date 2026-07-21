@@ -1,0 +1,4 @@
+interface:
+  display_name: "TopCat TCD Workflow"
+  short_description: "Handle TopCat TCD archives and scripts"
+  default_prompt: "Use $topcat-tcd-workflow to prove a safe TCD3 extraction and rebuild roundtrip."

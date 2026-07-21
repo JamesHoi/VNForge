@@ -1,0 +1,4 @@
+interface:
+  display_name: "NScripter Workflow"
+  short_description: "Extract and rebuild NScripter titles safely"
+  default_prompt: "Use $nscripter-workflow to establish a minimal verified text roundtrip for this NScripter title."

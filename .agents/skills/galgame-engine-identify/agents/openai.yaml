@@ -1,0 +1,4 @@
+interface:
+  display_name: "Galgame Engine Identify"
+  short_description: "Identify engines from local and web evidence"
+  default_prompt: "Use $galgame-engine-identify to identify this title and write a reconciled evidence report."

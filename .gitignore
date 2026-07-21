@@ -1,0 +1,93 @@
+#
+# The root repository is the public, reusable pipeline. Real game workspaces
+# are separate repositories and are intentionally opaque to the root repo.
+/projects/*
+!/projects/README.md
+
+# Keep first-party framework code, but hydrate third-party tool trees locally
+# from tools/tools.sources.json.
+/tools/*
+!/tools/README.md
+!/tools/tools.sources.json
+!/tools/automation/
+!/tools/PatchTemplate/
+!/tools/Patch_Utils/
+!/tools/SetDll/
+!/tools/TopCatTools/
+!/tools/ida_export/
+
+# Keep the first-party EVB builder while excluding the vendor application.
+!/tools/Binaries/
+/tools/Binaries/*
+!/tools/Binaries/EnigmaVirtualBox/
+/tools/Binaries/EnigmaVirtualBox/*
+!/tools/Binaries/EnigmaVirtualBox/scripts/
+/tools/Binaries/EnigmaVirtualBox/scripts/*
+!/tools/Binaries/EnigmaVirtualBox/scripts/build_evb_release.py
+
+03_Misc/
+Release/
+Debug/
+
+# Ignore raw files, extracted installs, sandbox, and release outputs
+**/00_Raw/
+**/01_Game/
+**/02_SandBox/
+**/08_Release/
+
+# Ignore large media files and export directories in workspace
+**/04_Workspace/**/Extracted_Media/
+**/04_Workspace/**/Packed_Assets/
+
+# Ignore media and archive extensions globally
+*.png
+*.jpg
+*.webp
+*.bmp
+*.mp4
+*.avi
+*.mkv
+*.ogg
+*.wav
+*.mp3
+*.zip
+*.rar
+*.7z
+*.iso
+*.mdf
+*.mds
+
+# Ignore MSVC build artifacts and cache
+**/03_Patch/Release/
+**/03_Patch/Debug/
+**/03_Patch/x64/
+*.exe
+*.dll
+*.pdb
+*.obj
+*.tlog
+*.lastbuildstate
+*.idb
+*.iobj
+*.ipdb
+*.ilk
+*.exp
+*.lib
+.vs/
+*.user
+*.aps
+
+# Machine-local tool paths and reproducible local environments
+global_config.local.json
+tools/.venvs/
+tools/.sources/
+
+# Python caches and reverse-engineering databases
+**/__pycache__/
+*.pyc
+*.i64
+*.id0
+*.id1
+*.id2
+*.nam
+*.til

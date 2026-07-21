@@ -1,0 +1,4 @@
+interface:
+  display_name: "SetDll Deploy"
+  short_description: "Inject Patch.dll into a sandbox executable"
+  default_prompt: "Use $setdll-deploy to deploy the built Patch.dll into a disposable sandbox EXE."
