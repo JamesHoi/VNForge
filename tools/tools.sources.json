@@ -30,6 +30,7 @@
     {"path": "DetectItEasy", "upstream": "https://github.com/horsicq/DIE-engine/releases/tag/3.21", "kind": "binary-release", "version": "3.21", "license_status": "MIT", "sha256": {"diec.exe": "dda171a904f6dc3a2c414e99e9d718c8d7500bc26c3dcdc1a72ec0e7d718cfe7"}},
     {"path": "XVolkolak", "upstream": "https://ntinfo.biz/#xvolkolak", "kind": "local-binary-copy", "version": "0.22", "license_status": "free-use-stated-redistribution-not-declared", "sha256": {"xvlk.exe": "fbc7b5917473c6bca1f23a4e9c68a34224b184578acabe42e32eb9240aec38ac", "xvlkc.exe": "d1cf4d760ea8c582e180c8ec9325fe49472d3d43ef0b43d55c4291f90f9a2219"}},
     {"path": "SetDll", "upstream": "https://github.com/microsoft/Detours/tree/main/samples/setdll", "kind": "derived-source"},
+    {"path": "SusieDgf", "upstream": null, "kind": "first-party"},
     {"path": "Patch_Utils", "upstream": "https://github.com/microsoft/Detours", "kind": "first-party-with-detours"},
     {"path": "Binaries/GARbro-v1.5.44.2904", "upstream": "https://github.com/morkt/GARbro", "kind": "binary-release"},
     {"path": "Binaries/EnigmaVirtualBox", "upstream": "https://enigmaprotector.com/en/aboutvb.html", "kind": "vendor-binary"},

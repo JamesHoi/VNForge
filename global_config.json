@@ -114,6 +114,14 @@
       "repo_candidates": [],
       "commands": ["magick.exe", "magick"]
     },
+    "susie-dgf": {
+      "capabilities": ["crossnet-dgf-decode", "dgf-png-batch-convert", "image-handoff"],
+      "environment": [
+        {"name": "SUSIE_DGF_EXE", "append": ""}
+      ],
+      "repo_candidates": ["tools/SusieDgf/Release/SusieDgf.exe"],
+      "commands": ["SusieDgf.exe"]
+    },
     "krkrtpc": {
       "capabilities": ["kirikiri-pack"],
       "environment": [

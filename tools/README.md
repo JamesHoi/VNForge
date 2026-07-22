@@ -27,6 +27,7 @@ python tools/automation/validate_global_config.py
 | `automation/` | 配置校验、工具解析、MSVC 构建和逆向环境自检 |
 | `PatchTemplate/` | 新 Patch 项目生成器及独立工具解决方案 |
 | `Patch_Utils/` | Patch 项目共享的 C++/Detours 代码 |
+| `SusieDgf/` | 通过 32 位 Susie 插件批量解码 CROSSNET DGF；详细用法见目录内 README |
 | `TopCatTools/` | 跨项目 TopCat/TCD3 文本与归档工具 |
 | `ida_export/` | 自有 IDA 导出辅助脚本 |
 | `Binaries/EnigmaVirtualBox/scripts/build_evb_release.py` | 自有 EVB 项目生成与单文件发布脚本；同目录厂商程序仍不入库 |

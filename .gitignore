@@ -13,6 +13,8 @@
 !/tools/PatchTemplate/
 !/tools/Patch_Utils/
 !/tools/SetDll/
+!/tools/SusieDgf/
+/tools/SusieDgf/build.log
 !/tools/TopCatTools/
 !/tools/ida_export/
 
