@@ -1,0 +1,4 @@
+interface:
+  display_name: "Galgame Legacy Startup"
+  short_description: "Repair old-game startup and verify two separate variants"
+  default_prompt: "Use $galgame-legacy-startup to diagnose this game's startup failure, verify an original-language repair, and also build a separate localized variant when localization is authorized."

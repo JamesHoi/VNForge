@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "tools": [
+    {"path": "cnc-ddraw", "upstream": "https://github.com/FunkyFr3sh/cnc-ddraw/releases/tag/v7.1.0.0", "kind": "binary-release", "version": "7.1", "revision": "541b5de218ec3fbd6ea91e606ebfadc07c1786b0", "license_status": "MIT", "sha256": {"v7.1/ddraw.dll": "85e0f7d530dfda134793a57cb3e76b0287dcc96892ee57162dd68f47283b03a9"}},
     {"path": "BcsExtractor", "upstream": "https://github.com/nel1391/BcsExtractor", "kind": "source-clone"},
     {"path": "BGITool", "upstream": "https://github.com/xmoezzz/BGITool", "kind": "source-clone"},
     {"path": "chinesize", "upstream": "https://github.com/regomne/chinesize", "kind": "source-clone"},

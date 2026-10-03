@@ -25,7 +25,7 @@
    - The extractor's intermediate format is unrestricted. JSON, CSV, XML, plaintext, or in-memory records may be used internally, but none counts as the human translation handoff. Export translator-facing UTF-8 TXT under `08_Asset/extract_txt/` in the established star-pair format: immutable `★★stable-key★★ source` followed by editable `☆☆stable-key☆☆ target`. Initialize target text from source, import only the `☆☆` lines, and reject source/key drift. Machine-readable catalogs may coexist as analysis evidence but must not replace the star TXT deliverable.
    - A text probe is not complete when plaintext merely exists in an archive or decoded buffer. Prove the exact displayed record crosses text/control dispatch, glyph/layout, and final presentation. When CP936 bytes produce a blank box or never reach the glyph API, inspect upstream CP932 lead-byte classifiers before blaming fonts or adding broad API Hooks.
 6. Inventory image-backed text with `galgame-image-assets`; prove unchanged rebuild/repack or record evidence-backed `not_applicable`.
-7. When blocked by runtime decoding, indirect calls, encryption, packing, or a missing writer, use `galgame-reverse-orchestrator`: static evidence first, then proactively collect dynamic evidence at the defined blocker.
+7. When blocked by runtime decoding, indirect calls, encryption, packing, or a missing writer, use `galgame-reverse-orchestrator`: static evidence first, then proactively collect dynamic evidence at the defined blocker. For an old game's startup failure, route through `galgame-legacy-startup`; verify the original-language repair, and a separate localized variant when localization is authorized.
    - Before native PE work in IDA, IDA-NO-MCP, IDAPython, Frida, or a debugger, run `pe-unpack-preflight`. Use the original when no packer/protector is found. Use an unpacked candidate only after structural checks, a detector re-scan, and the real sandbox smoke route pass; otherwise debug the packed original through its runtime OEP.
 8. Build/deploy only to the sandbox and verify the configured route to the first dialogue line. Update pipeline evidence after each stage.
 
@@ -37,6 +37,7 @@
 - Native PE packer/protector detection and verified analysis input: `pe-unpack-preflight`
 - Scenario-text handoff immediately after any extractor succeeds: `galgame-text-roundtrip`
 - Static/dynamic binary analysis: `galgame-reverse-orchestrator`
+- Old-game startup compatibility and separate repair/localization variants: `galgame-legacy-startup`
 - PE resources, window titles, dialogs, menus, and runtime UI strings: `galgame-ui-text`
 - Image-backed UI, CG overlays, proprietary images, extraction/rebuild/repack: `galgame-image-assets`
 - TopCat/TCD formats: `topcat-tcd-workflow`

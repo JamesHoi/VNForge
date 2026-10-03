@@ -3,6 +3,12 @@
   "schema_version": 1,
   "local_override": "global_config.local.json",
   "tools": {
+    "cnc-ddraw": {
+      "capabilities": ["legacy-directdraw-compatibility", "directdraw-windowed-rendering"],
+      "environment": [{"name": "CNC_DDRAW_ROOT", "append": "ddraw.dll"}],
+      "repo_candidates": ["tools/cnc-ddraw/v7.1/ddraw.dll"],
+      "commands": []
+    },
     "ida64": {
       "capabilities": ["static-analysis", "decompile", "debug"],
       "environment": [

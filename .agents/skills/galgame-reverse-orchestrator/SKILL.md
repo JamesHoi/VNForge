@@ -1,11 +1,15 @@
 ---
 name: galgame-reverse-orchestrator
-description: Orchestrate authorized galgame reverse engineering from static IDA-NO-MCP evidence to dynamic Frida tracing, IDAPython debugging, structure recovery, symbol work, or Unicorn emulation. Use when an engine/tool workflow is blocked by unknown parsing, encryption, decompression, runtime-generated text, indirect calls, packing, unstable addresses, or behavior that static decompilation cannot explain; also use when rebuilt dialogue is correct in an archive or decoded buffer but renders blank, garbled, truncated, skipped, or never reaches a text/glyph API, especially across CP932-to-CP936 localization.
+description: Orchestrate authorized galgame reverse engineering from static IDA-NO-MCP evidence to dynamic Frida tracing, IDAPython debugging, structure recovery, symbol work, or Unicorn emulation. Use when an engine/tool workflow is blocked by unknown parsing, encryption, decompression, runtime-generated text, indirect calls, packing, unstable addresses, unexplained legacy startup failures, or behavior that static decompilation cannot explain; also use when rebuilt dialogue is correct in an archive or decoded buffer but renders blank, garbled, truncated, skipped, or never reaches a text/glyph API, especially across CP932-to-CP936 localization.
 ---
 
 # Galgame Reverse Orchestrator
 
 Work on the user's game and tools only. Preserve original files and use module-relative addresses in all durable notes.
+
+## Legacy startup blockers
+
+When an old game cannot reach its first dialogue because of a crash, silent exit, hang, unsupported runtime/driver, or media/license dialog, use `galgame-legacy-startup` to establish the failing boundary and manage the repair. Do not stop at the dialog wording or the game's age. Apply the static/dynamic workflow below to its concrete reverse case, then return to that skill for guarded deployment and direct-launch acceptance. Verify only the original-language repair for a compatibility-only request; produce separate repair and localization variants when localization is also authorized. A repair that reaches only the title screen is not a completed smoke route.
 
 ## Static-first workflow
 
