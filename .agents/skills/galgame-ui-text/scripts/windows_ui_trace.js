@@ -1,9 +1,15 @@
 'use strict';
 
+const resolvedExports = [];
+const missingExports = [];
+
 function exportAddress(moduleName, name) {
   try {
-    return Process.getModuleByName(moduleName).getExportByName(name);
+    const address = Process.getModuleByName(moduleName).getExportByName(name);
+    resolvedExports.push(moduleName + '!' + name);
+    return address;
   } catch (_) {
+    missingExports.push(moduleName + '!' + name);
     return null;
   }
 }
@@ -37,7 +43,7 @@ function rawBuffer(value, byteCount) {
   if (value.isNull() || byteCount <= 0) return null;
   const bytes = [];
   try {
-    for (let index = 0; index < byteCount; index++) bytes.push(value.add(index).readU8());
+    for (let index = 0; index < Math.min(byteCount, 4096); index++) bytes.push(value.add(index).readU8());
   } catch (_) {}
   return bytes.map(function (item) { return ('0' + item.toString(16)).slice(-2); }).join('');
 }
@@ -74,6 +80,65 @@ function hookSimple(moduleName, name, onEnter) {
 
 ['A', 'W'].forEach(function (suffix) {
   const wide = suffix === 'W';
+  hookSimple('user32.dll', 'SetDlgItemText' + suffix, function (args) {
+    emit('SetDlgItemText' + suffix, {
+      dialog: args[0].toString(), control_id: args[1].toInt32(),
+      text: pointerText(args[2], wide), text_raw_hex: rawCString(args[2], wide)
+    }, this.context, this.returnAddress);
+  });
+
+  ['AppendMenu', 'InsertMenu', 'ModifyMenu'].forEach(function (base) {
+    hookSimple('user32.dll', base + suffix, function (args) {
+      const flagIndex = base === 'AppendMenu' ? 1 : 2;
+      const flags = args[flagIndex].toUInt32();
+      // MF_BITMAP, MF_OWNERDRAW and MF_SEPARATOR do not carry caption strings.
+      const hasText = (flags & (0x4 | 0x100 | 0x800)) === 0;
+      emit(base + suffix, {
+        menu: args[0].toString(), item: base === 'AppendMenu' ? null : args[1].toUInt32(),
+        flags: flags, by_position: Boolean(flags & 0x400),
+        command_or_submenu: args[flagIndex + 1].toString(),
+        text: hasText ? pointerText(args[flagIndex + 2], wide) : null,
+        text_raw_hex: hasText ? rawCString(args[flagIndex + 2], wide) : null
+      }, this.context, this.returnAddress);
+    });
+  });
+
+  ['InsertMenuItem', 'SetMenuItemInfo'].forEach(function (base) {
+    hookSimple('user32.dll', base + suffix, function (args) {
+      const info = args[3];
+      if (info.isNull()) return;
+      const size = info.readU32();
+      if (size < 20) return;
+      const mask = info.add(4).readU32();
+      const type = (mask & (0x10 | 0x100)) ? info.add(8).readU32() : null;
+      const textOffset = Process.pointerSize === 8 ? 56 : 36;
+      const hasText = size >= textOffset + Process.pointerSize &&
+        Boolean(mask & (0x10 | 0x40)) && !(type !== null && (type & (0x4 | 0x100 | 0x800)));
+      const textPointer = hasText ? info.add(textOffset).readPointer() : ptr(0);
+      emit(base + suffix, {
+        menu: args[0].toString(), item: args[1].toUInt32(), by_position: !args[2].isNull(),
+        mask: mask, item_type: type, state: (mask & 1) ? info.add(12).readU32() : null,
+        command_id: (mask & 2) ? info.add(16).readU32() : null,
+        text: hasText ? pointerText(textPointer, wide) : null,
+        text_raw_hex: hasText ? rawCString(textPointer, wide) : null
+      }, this.context, this.returnAddress);
+    });
+  });
+
+  const menuAddress = exportAddress('user32.dll', 'LoadMenu' + suffix);
+  if (menuAddress) {
+    Interceptor.attach(menuAddress, {
+      onEnter(args) {
+        this.menuSource = { instance: args[0].toString(), resource: pointerText(args[1], wide) };
+        this.menuCaller = this.returnAddress;
+      },
+      onLeave(retval) {
+        emit('LoadMenu' + suffix, Object.assign({ menu: retval.toString() }, this.menuSource),
+          this.context, this.menuCaller);
+      }
+    });
+  }
+
   hookSimple('user32.dll', 'SetWindowText' + suffix, function (args) {
     emit('SetWindowText' + suffix, {
       hwnd: args[0].toString(), text: pointerText(args[1], wide), text_raw_hex: rawCString(args[1], wide)
@@ -109,21 +174,26 @@ function hookSimple(moduleName, name, onEnter) {
   if (loadAddress) {
     Interceptor.attach(loadAddress, {
       onEnter(args) {
-        this.id = args[1].toUInt32(); this.buffer = args[2]; this.maximum = args[3].toInt32(); this.returnAddressSaved = this.returnAddress;
+        this.instance = args[0]; this.id = args[1].toUInt32(); this.buffer = args[2]; this.maximum = args[3].toInt32(); this.returnAddressSaved = this.returnAddress;
       },
       onLeave(retval) {
         const count = retval.toInt32();
         let text = null;
+        let buffer = this.buffer;
+        let raw = null;
         try {
-          if (count > 0) text = wide ? this.buffer.readUtf16String(count) : this.buffer.readAnsiString(count);
+          // LoadStringW(cchBufferMax=0) returns a pointer through lpBuffer.
+          if (wide && this.maximum === 0 && count > 0) buffer = buffer.readPointer();
+          if (count > 0) text = wide ? buffer.readUtf16String(count) : buffer.readAnsiString(count);
+          raw = rawBuffer(buffer, count * (wide ? 2 : 1));
         } catch (_) {}
         emit('LoadString' + suffix, {
-          resource_id: this.id, count: count, maximum: this.maximum, text: text,
-          text_raw_hex: rawBuffer(this.buffer, count * (wide ? 2 : 1))
+          instance: this.instance.toString(), resource_id: this.id, count: count, maximum: this.maximum, text: text,
+          text_raw_hex: raw
         }, this.context, this.returnAddressSaved);
       }
     });
   }
 });
 
-send({ ready: true, pid: Process.id, hooks: 'Win32 UI' });
+send({ ready: true, pid: Process.id, hooks: 'Win32 UI', resolved_exports: resolvedExports, missing_exports: missingExports });

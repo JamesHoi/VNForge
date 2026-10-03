@@ -2,11 +2,16 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import unicodedata
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.parse import quote
+
+from resource_ui import ResourceFormatError, dialog_entries, menu_entries
+from ui_pairs import import_pairs, merge_entries, render_pairs
 
 try:
     import pefile  # type: ignore
@@ -20,12 +25,16 @@ TARGET_IMPORTS = {
     "loadstringa", "loadstringw", "dialogboxparama", "dialogboxparamw",
     "createdialogindirectparama", "createdialogindirectparamw", "createwindowexa",
     "createwindowexw", "setwindowtexta", "setwindowtextw", "messageboxa",
-    "messageboxw", "loadmenua", "loadmenuw", "createmenua", "createmenuw",
-    "appendmenua", "appendmenuw", "insertmenuitema", "insertmenuitemw",
+    "messageboxw", "loadmenua", "loadmenuw", "createmenu", "createpopupmenu",
+    "loadmenuindirecta", "loadmenuindirectw", "setmenu", "getmenu",
+    "appendmenua", "appendmenuw", "insertmenua", "insertmenuw",
+    "modifymenua", "modifymenuw", "insertmenuitema", "insertmenuitemw",
+    "setmenuiteminfoa", "setmenuiteminfow", "getmenuiteminfoa", "getmenuiteminfow",
+    "setdlgitemtexta", "setdlgitemtextw", "sendmessagea", "sendmessagew",
 }
 COMMON_UI_TERMS = (
     "ゲーム", "終了", "設定", "保存", "読込", "確認", "画面", "音量",
-    "開始", "戻る", "はい", "いいえ", "全画面", "果てしなく",
+    "開始", "戻る", "はい", "いいえ", "全画面",
 )
 
 
@@ -70,7 +79,7 @@ def cp932_runs(data: bytes, minimum: int = 2, require_japanese: bool = False, re
         except UnicodeDecodeError:
             continue
         if len(text.strip()) >= minimum and is_useful(text, require_japanese):
-            yield offset, text.strip("\x00 \t\r\n")
+            yield offset, text
 
 
 def utf16_runs(data: bytes, minimum: int = 2, require_japanese: bool = False, require_boundary: bool = False) -> Iterable[tuple[int, str]]:
@@ -89,9 +98,9 @@ def utf16_runs(data: bytes, minimum: int = 2, require_japanese: bool = False, re
             characters.append(char)
             cursor += 2
         terminated = cursor + 2 <= limit and data[cursor:cursor + 2] == b"\x00\x00"
-        candidate = "".join(characters).strip()
+        candidate = "".join(characters)
         boundary = start == 0 or (start >= 2 and data[start - 2:start] == b"\x00\x00")
-        if terminated and (boundary or not require_boundary) and len(candidate) >= minimum and is_useful(candidate, require_japanese):
+        if terminated and (boundary or not require_boundary) and len(candidate.strip()) >= minimum and is_useful(candidate, require_japanese):
             yield start, candidate
             cursor += 2
         else:
@@ -109,15 +118,19 @@ def string_table_entries(blob: bytes, block_id: int) -> Iterable[tuple[int, int,
     first_id = (block_id - 1) * 16
     for index in range(16):
         if cursor + 2 > len(blob):
-            break
+            raise ResourceFormatError(f"truncated RT_STRING length at 0x{cursor:X}")
         length = int.from_bytes(blob[cursor:cursor + 2], "little")
         cursor += 2
         byte_length = length * 2
         raw = blob[cursor:cursor + byte_length]
         if len(raw) != byte_length:
-            break
+            raise ResourceFormatError(f"truncated RT_STRING payload at 0x{cursor:X}")
         if length:
-            yield first_id + index, cursor, raw.decode("utf-16le", errors="replace")
+            try:
+                text = raw.decode("utf-16le")
+            except UnicodeDecodeError as error:
+                raise ResourceFormatError(f"invalid RT_STRING UTF-16 at 0x{cursor:X}") from error
+            yield first_id + index, cursor, text
         cursor += byte_length
 
 
@@ -135,7 +148,7 @@ def make_entry(
     }
 
 
-def extract_resources(pe: Any) -> list[dict[str, Any]]:
+def extract_resources(pe: Any, errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
     root = getattr(pe, "DIRECTORY_ENTRY_RESOURCE", None)
     if not root:
@@ -145,19 +158,44 @@ def extract_resources(pe: Any) -> list[dict[str, Any]]:
         if type_name not in {"menu", "dialog", "string", "version"}:
             continue
         for name_entry in type_entry.directory.entries:
-            resource_id: int | str = str(name_entry.name) if name_entry.name else name_entry.id
+            resource_id: int | str = str(name_entry.name) if name_entry.name is not None else name_entry.id
+            # Preserve numeric keys, but never confuse a named resource with an ordinal.
+            resource_key = str(resource_id) if isinstance(resource_id, int) else "name/" + quote(resource_id, safe="")
             for language_entry in name_entry.directory.entries:
                 data_entry = language_entry.data.struct
                 blob = pe.get_data(data_entry.OffsetToData, data_entry.Size)
                 base_offset = pe.get_offset_from_rva(data_entry.OffsetToData)
                 language = language_entry.id
                 if type_name == "string" and isinstance(resource_id, int):
-                    for string_id, relative, text in string_table_entries(blob, resource_id):
-                        if is_useful(text):
+                    try:
+                        strings = list(string_table_entries(blob, resource_id))
+                    except ResourceFormatError as error:
+                        errors.append({"resource_type": type_name, "resource_id": resource_id,
+                                       "language": language, "error": str(error)})
+                        continue
+                    for string_id, relative, text in strings:
+                        if text:
                             entries.append(make_entry(
                                 f"pe:string/{language}/{string_id}", "pe-resource", text,
                                 "utf-16le", base_offset + relative, type_name, resource_id, language,
                             ))
+                    continue
+                if type_name in {"menu", "dialog"}:
+                    try:
+                        parsed = (menu_entries if type_name == "menu" else dialog_entries)(blob)
+                    except (ResourceFormatError, RecursionError) as error:
+                        errors.append({"resource_type": type_name, "resource_id": resource_id,
+                                       "language": language, "error": str(error)})
+                        continue
+                    for item in parsed:
+                        entry = make_entry(
+                            f"pe:{type_name}/{language}/{resource_key}/{item['identity']}",
+                            "pe-resource", item["source"], "utf-16le", base_offset + item["relative"],
+                            type_name, resource_id, language, item.get("control_id"),
+                        )
+                        entry.update({key: value for key, value in item.items()
+                                      if key not in {"identity", "relative", "source"}})
+                        entries.append(entry)
                     continue
                 seen: set[tuple[int, str]] = set()
                 for relative, text in utf16_runs(blob, minimum=2):
@@ -166,7 +204,7 @@ def extract_resources(pe: Any) -> list[dict[str, Any]]:
                         continue
                     seen.add(identity)
                     entries.append(make_entry(
-                        f"pe:{type_name}/{language}/{resource_id}/{relative:04X}",
+                        f"pe:{type_name}/{language}/{resource_key}/{relative:04X}",
                         "pe-resource", text, "utf-16le", base_offset + relative,
                         type_name, resource_id, language,
                     ))
@@ -211,48 +249,73 @@ def extract_imports(pe: Any) -> list[dict[str, str]]:
     return imports
 
 
-def load_translations(path: Path) -> dict[str, str]:
+def load_catalog(path: Path) -> dict[str, Any] | None:
     if not path.is_file():
-        return {}
-    try:
-        existing = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
-        return {}
-    return {entry["key"]: entry.get("translation", "") for entry in existing.get("entries", [])}
+        return None
+    existing = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(existing, dict) or not isinstance(existing.get("entries"), list):
+        raise ValueError("existing catalog must be an object containing an entries list")
+    if type(existing.get("schema_version")) is not int or existing["schema_version"] not in (1, 2):
+        raise ValueError("existing catalog requires explicit schema_version 1 or 2; review an unversioned catalog before migration")
+    text_version = existing.get("text_format_version", existing["schema_version"])
+    if type(text_version) is not int or text_version not in (1, 2) or (existing["schema_version"] == 2 and text_version != 2):
+        raise ValueError("unsupported or inconsistent text_format_version")
+    return existing
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Extract PE and executable UI strings")
-    parser.add_argument("exe", type=Path)
+    parser.add_argument("exe", type=Path, nargs="?")
     parser.add_argument("--catalog", type=Path, required=True)
     parser.add_argument("--text", type=Path, required=True)
+    parser.add_argument("--import-text", action="store_true", help="validate and import only target lines into an existing catalog")
     args = parser.parse_args()
 
-    exe = args.exe.resolve()
-    pe = pefile.PE(str(exe), fast_load=False)
-    raw = exe.read_bytes()
-    translations = load_translations(args.catalog)
-    imports = extract_imports(pe)
-    entries = extract_resources(pe) + extract_static_strings(pe, raw, imports)
-    unique: dict[str, dict[str, Any]] = {}
-    for entry in entries:
-        entry["translation"] = translations.get(entry["key"], "")
-        unique.setdefault(entry["key"], entry)
-    ordered = [unique[key] for key in sorted(unique)]
-    catalog = {
-        "schema_version": 1, "source_exe": exe.name,
-        "imports": imports, "entries": ordered,
-    }
+    try:
+        existing = load_catalog(args.catalog)
+        if args.text.exists():
+            if existing is None:
+                raise ValueError("existing UI TXT has no matching source catalog; refusing to overwrite")
+            targets = import_pairs(args.text.read_text(encoding="utf-8-sig"), existing["entries"],
+                                   allow_legacy=existing.get("text_format_version", existing["schema_version"]) == 1)
+            for entry in existing["entries"]:
+                if entry["key"] in targets:
+                    entry["translation"] = targets[entry["key"]]
+        if args.import_text:
+            if existing is None or not args.text.is_file():
+                raise ValueError("--import-text needs an existing catalog and UI TXT")
+            catalog = existing
+            ordered = merge_entries([], existing["entries"])
+            catalog["entries"] = ordered
+        else:
+            if args.exe is None:
+                parser.error("exe is required for extraction")
+            exe = args.exe.resolve()
+            raw = exe.read_bytes()
+            source_hash = hashlib.sha256(raw).hexdigest()
+            if existing and existing.get("source_sha256") not in (None, source_hash):
+                raise ValueError("source EXE hash changed; extract to new outputs and review a version migration")
+            with pefile.PE(str(exe), fast_load=False) as pe:
+                imports = extract_imports(pe)
+                resource_errors: list[dict[str, Any]] = []
+                entries = extract_resources(pe, resource_errors) + extract_static_strings(pe, raw, imports)
+            ordered = merge_entries(existing["entries"] if existing else [], entries)
+            catalog = {**(existing or {}),
+                "schema_version": 2, "source_exe": exe.name, "source_sha256": source_hash,
+                "imports": imports, "entries": ordered, "resource_errors": resource_errors,
+            }
+        catalog["text_format_version"] = 2
+        rendered = render_pairs(ordered)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
     args.catalog.parent.mkdir(parents=True, exist_ok=True)
     args.text.parent.mkdir(parents=True, exist_ok=True)
     args.catalog.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    lines = ["# Generated UI catalog. Fill only the translation lines; keep keys unchanged.", ""]
-    for entry in ordered:
-        lines.append(f"★★{entry['key']}★★ {entry['source']}")
-        lines.append(f"☆☆{entry['key']}☆☆ {entry['translation']}")
-        lines.append("")
-    args.text.write_text("\n".join(lines), encoding="utf-8")
+    args.text.write_text(rendered, encoding="utf-8")
     print(f"{len(ordered)} entries -> {args.catalog}")
+    if catalog.get("resource_errors"):
+        print(f"{len(catalog['resource_errors'])} resource parse errors; inspect catalog before claiming coverage", file=sys.stderr)
+        return 1
     return 0
 
 

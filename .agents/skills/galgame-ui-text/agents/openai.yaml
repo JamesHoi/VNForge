@@ -1,4 +1,4 @@
 interface:
   display_name: "Galgame UI Text"
-  short_description: "Extract classic UI and runtime strings"
-  default_prompt: "Use $galgame-ui-text to catalog this game classic UI without generating translations."
+  short_description: "Localize and verify native menus, dialogs, and controls"
+  default_prompt: "Use $galgame-ui-text to inventory this game's native UI, apply the authorized translation scope, and verify menus and dialogs in the sandbox."

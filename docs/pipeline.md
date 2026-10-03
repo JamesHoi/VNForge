@@ -35,8 +35,8 @@ python tools/automation/pipeline_state.py set-stage <PROJECT_ROOT> <stage> <stat
    - If CP936 text decodes correctly but renders blank, inspect upstream CP932 lead-byte/control classifiers before changing fonts or adding broader API Hooks.
    - The probe is disposable technical evidence, not translation output and not permission for batch translation.
 5. Native UI roundtrip
-   - Inventory titles, PE resources, menus, dialogs, message boxes, and runtime-created controls.
-   - Apply only the bounded UI probe; never globally replace child-control text.
+   - Use `galgame-ui-text` to inventory titles, PE resources, classic menu bars/drop-downs/submenus, dialogs, message boxes, and runtime-created controls. A translated title alone does not close this track.
+   - Apply the bounded UI probe by default. An explicit request to complete the native UI authorizes that UI scope for the named project; record it and verify every applicable surface without expanding the dialogue probe budget. Never globally replace child-control text.
 6. Image inventory and roundtrip
    - Classify image-backed text, proprietary formats, archive ownership, movies, and loose overrides.
    - Export proprietary originals plus immutable, human-handoff PNGs under `08_Asset/`; keep returned/edited artwork under `06_Translation/`.
