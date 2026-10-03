@@ -104,6 +104,12 @@
       "repo_candidates": ["tools/Binaries/EnigmaVirtualBox/enigmavbconsole.exe"],
       "commands": ["enigmavbconsole.exe"]
     },
+    "liarsofttool": {
+      "capabilities": ["xfl-extract", "xfl-pack", "gsc-extract", "gsc-import", "gsc-decompile", "wcg-decode", "wcg-encode", "lwg-extract", "lwg-pack", "lim-decode", "wav-ogg-extract"],
+      "environment": [{"name": "LIARSOFTTOOL_EXE", "append": ""}],
+      "repo_candidates": ["tools/LiarsoftTool/build-msvc/Release/liarsofttool.exe"],
+      "commands": ["liarsofttool.exe", "liarsofttool"]
+    },
     "garbro-console": {
       "capabilities": ["archive-extract", "archive-list", "image-extract", "image-convert"],
       "environment": [
@@ -111,6 +117,22 @@
       ],
       "repo_candidates": ["tools/GARbro-Mod/bin/Debug/GARbro.Console.exe"],
       "commands": ["GARbro.Console.exe"]
+    },
+    "garbro-image-convert": {
+      "capabilities": ["glib2-pgx-decode", "glib2-af-decode", "image-convert"],
+      "environment": [
+        {"name": "GARBRO_IMAGE_CONVERT", "append": ""}
+      ],
+      "repo_candidates": ["tools/GARbro-Mod/bin/Debug/Image.Convert.exe"],
+      "commands": ["Image.Convert.exe"]
+    },
+    "bcs-extractor": {
+      "capabilities": ["glib2-bcs-extract", "bcs-csv-export", "rune-bcs-decode"],
+      "environment": [
+        {"name": "BCS_EXTRACTOR", "append": ""}
+      ],
+      "repo_candidates": ["tools/BcsExtractor/bin/Release/net6.0/BcsExtractor.exe"],
+      "commands": ["BcsExtractor.exe"]
     },
     "imagemagick": {
       "capabilities": ["image-convert", "image-inspect", "image-format-roundtrip"],
@@ -139,6 +161,20 @@
       ],
       "commands": ["krkrtpc.exe"]
     },
+    "xp3-pack": {
+      "capabilities": ["kirikiri-pack", "xp3-pack", "archive-roundtrip"],
+      "environment": [
+        {"name": "XP3_PACK_EXE", "append": ""}
+      ],
+      "repo_candidates": ["tools/MyVisualNovelTransTools/krkr/Xp3Pack.exe"],
+      "commands": ["Xp3Pack.exe"]
+    },
+    "krkr-xp3": {
+      "capabilities": ["kirikiri-xp3-extract", "protected-xp3-index", "kirikiri-script-descramble"],
+      "environment": [],
+      "repo_candidates": ["tools/GalgameReverse/project/krkr/src/krkr_xp3.py"],
+      "commands": []
+    },
     "crage": {
       "capabilities": ["archive-extract", "plugin-oracle"],
       "environment": [
@@ -149,6 +185,33 @@
         "tools/galgametools/crass-0.4.14.0-final/crage.exe"
       ],
       "commands": ["crage.exe"]
+    },
+    "malie-libu-extractor": {
+      "capabilities": ["malie-libu-extract", "archive-extract"],
+      "environment": [],
+      "repo_candidates": ["tools/chinesize/Malie/exdieslib/exdieslib_v2.exe"],
+      "commands": []
+    },
+    "malie-exe-resource-tool": {
+      "capabilities": ["malie-pe-resource-extract", "malie-pe-resource-pack", "archive-roundtrip"],
+      "environment": [],
+      "repo_candidates": ["tools/SExtractor/tools/Malie/light社08年UTF16新版/malie_exe_tool.py"],
+      "commands": []
+    },
+    "malie-exec-crypt-tool": {
+      "capabilities": ["malie-exec-decrypt", "malie-exec-encrypt", "encrypted-script-roundtrip"],
+      "environment": [],
+      "repo_candidates": ["tools/SExtractor/tools/Malie/light社08年UTF16新版/malie_exec_crypt.py"],
+      "commands": []
+    },
+    "malie-text-tool": {
+      "capabilities": ["malie-text-extract", "malie-text-inject", "script-text-roundtrip"],
+      "environment": [],
+      "repo_candidates": [
+        "tools/SExtractor/tools/Malie/light社08年UTF16新版/malie_text_extract.py",
+        "tools/SExtractor/tools/Malie/light社08年UTF16新版/malie_text_inject.py"
+      ],
+      "commands": []
     },
     "patch-project-generator": {
       "capabilities": ["msvc-patch-scaffold", "utf8-patch-project"],
@@ -166,6 +229,18 @@
       "capabilities": ["topcat-tcd3-extract", "topcat-tcd3-pack", "topcat-script-roundtrip"],
       "environment": [],
       "repo_candidates": ["tools/TopCatTools/topcat_text_tool.py"],
+      "commands": []
+    },
+    "exhibit-rld-roundtrip": {
+      "capabilities": ["exhibit-rld-extract", "exhibit-rld-import", "star-text-roundtrip"],
+      "environment": [],
+      "repo_candidates": [],
+      "commands": []
+    },
+    "exhibit-gyu-roundtrip": {
+      "capabilities": ["exhibit-gyu-decode", "exhibit-gyu-encode", "image-format-roundtrip"],
+      "environment": [],
+      "repo_candidates": [],
       "commands": []
     },
     "asmodean-extcd3": {
