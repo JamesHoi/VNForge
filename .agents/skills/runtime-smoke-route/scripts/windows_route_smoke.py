@@ -16,6 +16,7 @@ from PIL import Image, ImageGrab
 from pynput import keyboard, mouse
 from pywinauto.application import Application
 from rapidocr_onnxruntime import RapidOCR
+from windows_desktop_process import DesktopProcess, close_desktop, create_desktop, desktop_scope, enum_windows_for_desktop, launch_process, open_desktop, validate_desktop_name
 
 warnings.filterwarnings(
     "ignore",
@@ -31,6 +32,8 @@ IGNORE_WINDOW_CLASSES = {
     "CASCADIA_HOSTING_WINDOW_CLASS",
     "VirtualConsoleClass",
     "ConsoleWindowClass",
+    "UAC_InputIndicatorOverlayWnd",
+    "UAC Input Indicator",
 }
 IGNORE_PROCESS_NAMES = {
     "windowsterminal",
@@ -159,19 +162,6 @@ def get_window_rect(hwnd: int) -> tuple[int, int, int, int]:
     return rect.left, rect.top, rect.right, rect.bottom
 
 
-def open_desktop(name: str):
-    return user32().OpenDesktopW(name, 0, False, DESKTOP_ACCESS)
-
-
-def create_desktop(name: str):
-    return user32().CreateDesktopW(name, None, None, 0, DESKTOP_ACCESS, None)
-
-
-def close_desktop(handle) -> None:
-    if handle:
-        user32().CloseDesktop(handle)
-
-
 def get_client_size(hwnd: int) -> tuple[int, int]:
     rect = ctypes.wintypes.RECT()
     if not user32().GetClientRect(hwnd, ctypes.byref(rect)):
@@ -213,23 +203,10 @@ def get_process_id(hwnd: int) -> int:
     return int(pid.value)
 
 
-def enum_windows_for_desktop(desktop_handle=None) -> list[int]:
-    hwnds: list[int] = []
-
-    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
-    def enum_proc(hwnd, _lparam):
-        hwnds.append(int(hwnd))
-        return True
-
-    if desktop_handle:
-        user32().EnumDesktopWindows(desktop_handle, enum_proc, 0)
-    else:
-        user32().EnumWindows(enum_proc, 0)
-    return hwnds
-
-
 def find_window(title_substring: str | None, desktop_handle=None) -> WindowInfo:
     if not title_substring:
+        if desktop_handle:
+            raise ValueError("A title or launched process is required on a named desktop")
         hwnd = user32().GetForegroundWindow()
         if not hwnd:
             raise SystemExit("No foreground window found")
@@ -294,35 +271,41 @@ def find_window(title_substring: str | None, desktop_handle=None) -> WindowInfo:
 def find_window_for_pid(process_id: int, title_substring: str | None, timeout_seconds: float, desktop_handle=None) -> WindowInfo:
     deadline = time.perf_counter() + max(0.1, timeout_seconds)
     title_lower = title_substring.lower() if title_substring else None
+    last_candidate_error = None
     while time.perf_counter() < deadline:
-        matches: list[WindowInfo] = []
+        matches: list[tuple[int, WindowInfo]] = []
         for hwnd in enum_windows_for_desktop(desktop_handle):
-            if not is_window_visible(hwnd):
-                continue
-            if get_process_id(hwnd) != process_id:
-                continue
-            title = get_window_text(hwnd)
-            if title_lower and title_lower not in title.lower():
-                continue
-            left, top, right, bottom = get_window_rect(hwnd)
-            matches.append(
-                WindowInfo(
-                    hwnd=hwnd,
-                    title=title,
-                    left=left,
-                    top=top,
-                    right=right,
-                    bottom=bottom,
-                    class_name=get_class_name(hwnd),
-                    process_name=get_process_name(hwnd),
-                    process_id=process_id,
+            try:
+                if not is_window_visible(hwnd) or get_process_id(hwnd) != process_id:
+                    continue
+                title = get_window_text(hwnd)
+                if title_lower and title_lower not in title.lower():
+                    continue
+                class_name = get_class_name(hwnd)
+                if class_name in IGNORE_WINDOW_CLASSES:
+                    continue
+                client_width, client_height = get_client_size(hwnd)
+                if client_width <= 0 or client_height <= 0:
+                    continue
+                left, top, right, bottom = get_window_rect(hwnd)
+                info = WindowInfo(
+                    hwnd=hwnd, title=title, left=left, top=top, right=right, bottom=bottom,
+                    class_name=class_name, process_name=get_process_name(hwnd), process_id=process_id,
                 )
-            )
+                matches.append((client_width * client_height, info))
+            except OSError as error:
+                # A candidate may disappear during enumeration; the desktop
+                # enumeration itself remains outside this per-window retry.
+                last_candidate_error = f"hwnd={hwnd:#x}: {error}"
+                continue
         if matches:
-            matches.sort(key=lambda item: ((item.right - item.left) * (item.bottom - item.top), len(item.title)), reverse=True)
-            return matches[0]
+            matches.sort(key=lambda candidate: (candidate[0],
+                (candidate[1].right - candidate[1].left) * (candidate[1].bottom - candidate[1].top),
+                -len(candidate[1].title)), reverse=True)
+            return matches[0][1]
         time.sleep(0.2)
-    raise SystemExit(f"Timed out waiting for process window for pid={process_id}")
+    detail = f"; last candidate error: {last_candidate_error}" if last_candidate_error else ""
+    raise SystemExit(f"Timed out waiting for process window for pid={process_id}{detail}")
 
 
 def find_window_by_exe(exe_path: Path, title_substring: str | None, timeout_seconds: float) -> WindowInfo:
@@ -497,7 +480,7 @@ def refresh_or_reacquire_window(
         except OSError:
             pass
 
-    desktop_handle = open_desktop(desktop_name) if desktop_name else None
+    desktop_handle = open_desktop(desktop_name) if desktop_name is not None else None
     try:
         title = window_title or info.title or None
         if info.process_id:
@@ -807,18 +790,29 @@ def foreground_click_pywinauto(
     foreground_click_tuned(screen_x, screen_y, button, hold_ms)
 
 
-def launch_game(exe_path: Path, desktop_name: str | None = None) -> subprocess.Popen:
+def launch_game(exe_path: Path, desktop_name: str | None = None) -> subprocess.Popen | DesktopProcess:
     if not exe_path.exists():
         raise SystemExit(f"EXE not found: {exe_path}")
-    startupinfo = None
-    if desktop_name:
-        desktop_handle = open_desktop(desktop_name) or create_desktop(desktop_name)
-        if not desktop_handle:
-            raise SystemExit(f"Failed to create/open desktop: {desktop_name}")
-        close_desktop(desktop_handle)
-        startupinfo = subprocess.STARTUPINFO()
-        startupinfo.lpDesktop = desktop_name
-    return subprocess.Popen([str(exe_path)], cwd=str(exe_path.parent), startupinfo=startupinfo)
+    return launch_process([str(exe_path)], exe_path.parent, desktop_name)
+
+
+def wait_for_launched_window(process, title, timeout, desktop_name=None) -> WindowInfo:
+    desktop_handle = None
+    try:
+        # DesktopProcess keeps its creation handle alive across process startup.
+        desktop_handle = open_desktop(desktop_name) if desktop_name is not None else None
+        return find_window_for_pid(process.pid, title, timeout, desktop_handle=desktop_handle)
+    except BaseException:
+        # Window timeout/attachment failure must not orphan our launched child.
+        process.terminate()
+        process.wait(timeout=5)
+        raise
+    finally:
+        try:
+            close_desktop(desktop_handle)
+        finally:
+            if isinstance(process, DesktopProcess):
+                process.close()
 
 
 def load_recording(path: Path) -> dict:
@@ -846,13 +840,8 @@ def ensure_running_window(
     desktop_handle = None
     if exe_path is not None:
         process = launch_game(exe_path, desktop_name=desktop_name)
-        if desktop_name:
-            desktop_handle = open_desktop(desktop_name)
-        try:
-            return find_window_for_pid(process.pid, resolved_title, window_timeout, desktop_handle=desktop_handle)
-        finally:
-            close_desktop(desktop_handle)
-    if desktop_name:
+        return wait_for_launched_window(process, resolved_title, window_timeout, desktop_name)
+    if desktop_name is not None:
         desktop_handle = open_desktop(desktop_name)
     try:
         return wait_for_window(resolved_title, window_timeout, desktop_handle=desktop_handle)
@@ -870,18 +859,16 @@ def attach_record_target(
         print(f"Launching EXE: {exe_path}")
         process = launch_game(exe_path, desktop_name=desktop_name)
         print(f"Waiting for process window: {exe_path}")
-        desktop_handle = open_desktop(desktop_name) if desktop_name else None
-        try:
-            return find_window_for_pid(process.pid, window_title, window_timeout, desktop_handle=desktop_handle)
-        finally:
-            close_desktop(desktop_handle)
+        return wait_for_launched_window(process, window_title, window_timeout, desktop_name)
     if window_title:
         print(f'Waiting for window: "{window_title}"')
-        desktop_handle = open_desktop(desktop_name) if desktop_name else None
+        desktop_handle = open_desktop(desktop_name) if desktop_name is not None else None
         try:
             return wait_for_window(window_title, window_timeout, desktop_handle=desktop_handle)
         finally:
             close_desktop(desktop_handle)
+    if desktop_name is not None:
+        raise ValueError("A title or launched process is required on a named desktop")
     return find_window(None)
 
 
@@ -1034,7 +1021,7 @@ def replay_events(
 ) -> WindowInfo:
     data = load_recording(path)
     title = window_title or data["window_title"]
-    desktop_handle = open_desktop(desktop_name) if desktop_name else None
+    desktop_handle = open_desktop(desktop_name) if desktop_name is not None else None
     try:
         info = initial_info or find_window(title, desktop_handle=desktop_handle)
     finally:
@@ -1230,7 +1217,7 @@ def smoke_test(
                 desktop_name=desktop_name,
             )
         else:
-            desktop_handle = open_desktop(desktop_name) if desktop_name else None
+            desktop_handle = open_desktop(desktop_name) if desktop_name is not None else None
             try:
                 info = initial_info or wait_for_window(window_title, window_timeout, desktop_handle=desktop_handle)
             finally:
@@ -1263,9 +1250,10 @@ def smoke_test(
             return 2
         return 0
     finally:
-        if launched_by_tool and not keep_open and info is not None:
+        cleanup_info = info or initial_info
+        if launched_by_tool and not keep_open and cleanup_info is not None:
             print("Force-closing smoke-test window")
-            force_close_window(info)
+            force_close_window(cleanup_info)
 
 
 def main(argv: list[str]) -> int:
@@ -1283,7 +1271,7 @@ def main(argv: list[str]) -> int:
     p_record.add_argument("--ready-stable-seconds", type=float, default=0.0)
     p_record.add_argument("--min-client-width", type=int, default=320)
     p_record.add_argument("--min-client-height", type=int, default=240)
-    p_record.add_argument("--desktop-name", default=None)
+    p_record.add_argument("--desktop-name", type=validate_desktop_name, default=None)
 
     p_init = sub.add_parser("init-empty-recording", help="Create an empty route for games that already boot to target text")
     p_init.add_argument("--recording", type=Path, default=DEFAULT_RECORDING)
@@ -1305,7 +1293,7 @@ def main(argv: list[str]) -> int:
     p_replay.add_argument("--min-client-height", type=int, default=240)
     p_replay.add_argument("--min-event-delay-ms", type=int, default=0)
     p_replay.add_argument("--min-click-delay-ms", type=int, default=0)
-    p_replay.add_argument("--desktop-name", default=None)
+    p_replay.add_argument("--desktop-name", type=validate_desktop_name, default=None)
 
     p_capture = sub.add_parser("capture", help="Capture target window screenshot")
     p_capture.add_argument("--window-title", default=None)
@@ -1313,7 +1301,7 @@ def main(argv: list[str]) -> int:
     p_capture.add_argument("--exe", type=Path, default=None)
     p_capture.add_argument("--window-timeout", type=float, default=20.0)
     p_capture.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_DIR / "capture.png")
-    p_capture.add_argument("--desktop-name", default=None)
+    p_capture.add_argument("--desktop-name", type=validate_desktop_name, default=None)
 
     p_ocr = sub.add_parser("ocr", help="OCR an image file")
     p_ocr.add_argument("image", type=Path)
@@ -1340,10 +1328,19 @@ def main(argv: list[str]) -> int:
     p_smoke.add_argument("--min-client-height", type=int, default=240)
     p_smoke.add_argument("--min-event-delay-ms", type=int, default=0)
     p_smoke.add_argument("--min-click-delay-ms", type=int, default=0)
-    p_smoke.add_argument("--desktop-name", default=None)
+    p_smoke.add_argument("--desktop-name", type=validate_desktop_name, default=None)
     p_smoke.add_argument("--keep-open", action="store_true")
 
     args = parser.parse_args(argv)
+
+    # Retain caller desktop access until replay/capture/cleanup has finished.
+    # Opening and closing a handle only around enumeration invalidates remote
+    # HWND access after that last caller handle is released.
+    with desktop_scope(getattr(args, "desktop_name", None), create=getattr(args, "exe", None) is not None):
+        return run_command(args)
+
+
+def run_command(args) -> int:
 
     if args.cmd == "record":
         path = record_events(
@@ -1372,7 +1369,7 @@ def main(argv: list[str]) -> int:
     if args.cmd == "replay":
         initial_info = None
         if args.exe is not None:
-            initial_info = ensure_running_window(args.window_title, args.recording, args.exe, args.window_timeout)
+            initial_info = ensure_running_window(args.window_title, args.recording, args.exe, args.window_timeout, desktop_name=args.desktop_name)
         replay_events(
             args.recording,
             args.window_title,
@@ -1398,7 +1395,7 @@ def main(argv: list[str]) -> int:
         if args.exe is not None:
             info = ensure_running_window(args.window_title, args.recording, args.exe, args.window_timeout, desktop_name=args.desktop_name)
         else:
-            desktop_handle = open_desktop(args.desktop_name) if args.desktop_name else None
+            desktop_handle = open_desktop(args.desktop_name) if args.desktop_name is not None else None
             try:
                 info = wait_for_window(resolve_window_title(args.window_title, args.recording), args.window_timeout, desktop_handle=desktop_handle)
             finally:

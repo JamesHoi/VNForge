@@ -44,7 +44,9 @@ python tools/automation/pipeline_state.py set-stage <PROJECT_ROOT> <stage> <stat
 7. Patch build and deployment
    - Build hooks via MSBuild when required, produce `Patch.dll`, and deploy with the configured method only to the sandbox.
 8. Sandbox smoke test
-   - Replay the recorded route or perform the shortest controlled path to the first dialogue line.
+   - Reuse a verified saved route, or have the agent discover the shortest path to the first dialogue line from screenshots and save the actual inputs. Verify the saved route by replaying from a fresh launch.
+   - For observed startup logos/movies, try a single skip input and re-check the screen before accepting a long playback wait. Keep the slow route until a shorter fresh-launch replay reaches the same first dialogue; do not blindly continue skipping into menus or dialogue.
+   - Prefer hidden-desktop capture and background input when they work and fit the user's preference. Keep the existing human `record`/F8 flow as a fallback for a concrete capture/input/navigation blocker or an explicit manual preference; missing human recording alone is not a reason to stop.
    - Verify title/UI as applicable, the one-line text probe, and image loading. For a text-rendering failure, record the first broken boundary among decode, dispatch, glyph, and presentation rather than reporting only that the screenshot is blank.
    - Record success, failure, or a concrete blocker.
 

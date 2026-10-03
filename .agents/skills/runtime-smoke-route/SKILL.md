@@ -1,6 +1,6 @@
 ---
 name: runtime-smoke-route
-description: Build a reusable galgame smoke-test route by letting the human record one path from launch to the first dialogue line, then replaying that route later for screenshot and optional OCR verification. Use when an agent must verify real in-game text without rediscovering menu clicks every run.
+description: Discover and save a reusable galgame smoke-test route with screenshot-guided agent interaction, then replay it for screenshot and optional OCR verification. Keep human record/F8 as a fallback or explicit preference. Use when verifying real in-game text from a sandbox build.
 ---
 
 # Runtime Smoke Route
@@ -10,12 +10,13 @@ description: Build a reusable galgame smoke-test route by letting the human reco
 Use this after the project already has a runnable sandbox build.
 
 The default pattern is:
-1. human starts the recorder first
-2. the recorder launches or waits for the game window
-3. human clicks to the first dialogue line once
-4. the tool records those clicks and keys into a project-local JSON file
-5. later test runs replay that same route
-6. the tool captures one screenshot and optionally OCR-checks one expected probe line
+1. reuse a verified project-local route if one already exists
+2. otherwise let the agent launch the sandbox, inspect screenshots, and navigate to the first dialogue line
+3. save the observed clicks, keys, and timing as a project-local route
+4. replay from a fresh launch and verify the same dialogue screenshot before accepting the route
+5. use the retained human `record` command when the user prefers it or automatic discovery encounters a concrete input, capture, or navigation blocker
+
+Do not stop solely because a human has not recorded a route. Automatic discovery is an agent workflow using the available UI tools and the helpers below; the bundled CLI does not have an `auto` or `discover` subcommand.
 
 Use the bundled script:
 - `<GALGAME_ROOT>/.agents/skills/runtime-smoke-route/scripts/windows_route_smoke.py`
@@ -33,14 +34,33 @@ Keep generic logic in the shared skill. Keep only per-project config/data under 
 
 Use this skill when:
 - text rebuild and runtime deployment already work at least once
-- the first dialogue line is not trivial to reach by hand every run
-- the user is willing to record the path once
+- the first dialogue line needs a reproducible launch/menu path
 - the agent needs a repeatable runtime verification path
 
-Do not waste tokens making the agent guess menu clicks by trial and error if the user can record once.
-Before asking the user to record, say clearly: this is a one-time manual step; after it is saved, replay and smoke can run automatically.
+Use screenshots to select actions; do not invent coordinates or repeatedly click without observing the result. First resolve startup errors and distinguish a blank capture from a game that has not rendered. An installer, crash, or missing runtime is a startup blocker, not merely a missing route.
 
-## Recording workflow
+Route startup crashes, silent exits, hangs, or obsolete media/license dependencies through `galgame-legacy-startup` before continuing route verification.
+
+## Agent route discovery
+
+1. Launch only the configured sandbox EXE and identify its process and window. Keep that same launched process while observing and acting; do not launch a new copy for each screenshot. If a launcher or movie changes the visible window or child control, reacquire the input target within that same process instead of continuing to click a hidden or obsolete game window.
+2. Inspect a fresh screenshot or supported accessibility state. Choose the visible start/new-game control, wait for transitions, and inspect again after each action. A blank scene after New Game can be a normal click-to-continue wait, independently of any earlier OP skip. Before classifying it as a rendering failure, try one client click or plausible advance key when the visible state contains no dialogue or blocking modal, then inspect again. Save that extra input if it reveals text; do not keep clicking once the first line appears. Stop at the first actual dialogue line; save that screenshot and its original text before selecting a bounded translation probe.
+3. Use available computer-use tools or a project-local adapter to the shared window, capture, and input helpers. Reuse a working adapter instead of creating a second automation framework. If the user wants unobtrusive operation, try a hidden desktop with `postmessage`; verify that both capture and input work for this game. Foreground interaction remains available when permitted, with target focus verified before each input.
+4. Record the actions that actually succeeded, using client-relative coordinates and measured timing. Match the existing recording schema version 2: `window_title`, `window_rect`, `client_size`, `timeline`, and `events` containing `kind`, `delay`, and `payload`. Click payloads use `button`, `client_x`, `client_y`, `x_ratio`, and `y_ratio`; key payloads use `key`. Preserve inter-event delay semantics, startup pre-roll, and the final wait needed to display dialogue. Do not claim the human pressed F8 for an agent-created route.
+5. Save the candidate at the configured recording path, retaining any existing verified route until replacement succeeds. Replay it from a fresh sandbox launch with the shared `replay`/`smoke` commands and compare the resulting scene and dialogue. Adjust waits only from observed failures; route JSON existing on disk alone is not verification.
+6. Record discovery mode, screenshots, input mode, and replay outcome in project evidence and `pipeline_state.json`. Once the route is verified, continue the text/glyph/image checks automatically within the task scope. A baseline route does not itself prove Chinese rendering or image roundtrip completion.
+
+### Skippable startup sequences
+
+When a fresh screenshot shows a startup logo or opening movie rather than a menu or dialogue, prefer testing one click in the game client and inspecting another screenshot after a short wait instead of automatically waiting for the entire sequence. If it has no effect, consider one plausible skip key supported by the observed game, then inspect again; do not send blind click/key bursts. Once a title, selection, or dialogue appears, stop skipping and choose the next action from that new state. Never advance past the first dialogue to make a route faster.
+
+Keep a working slow route as a fallback while testing a shorter candidate. Save the successful skip input and observed transition timing, then verify from a fresh launch that the shorter route reaches the same first dialogue. Do not replace long waits with guessed short sleeps, remove movie files, or rewrite scenario flow to avoid playback. If skipping is ineffective, retain a bounded wait and the evidence rather than repeatedly trying the same input.
+
+If two observed attempts at the same necessary interaction make no progress, inspect the input mode/window state once, then use the manual fallback if it remains blocked. Stop earlier when no usable screenshot or supported input mechanism is available. State the specific blocker and retain the latest screenshot; do not spend the turn guessing menus.
+
+Before asking the user to record, explain what prevented automatic discovery and that recording is a one-time step after which replay and smoke can run automatically. Honor an explicit request for manual recording without requiring an automatic attempt first.
+
+## Manual recording workflow (retained)
 
 Recommended record command:
 
@@ -72,7 +92,7 @@ Rules:
 - keep the route short: launch/menu to first dialogue line
 - save the recording under the active project, not in shared repository documentation
 - save config and output artifacts under the active project, not in shared skills
-- if the menu flow changes materially, record again instead of patching by guesswork
+- if the menu flow changes materially, rediscover or record again instead of patching by guesswork
 - if replay precision is poor with an old route file, re-record after tool updates instead of trying to salvage stale coordinates
 
 ## Replay and smoke commands
@@ -111,7 +131,7 @@ Useful options:
 - `--click-interval-ms`: gap between repeated replay clicks
 
 If a game tends to miss menu clicks, prefer:
-- simpler human recording
+- a shorter observed route, whether agent-discovered or manually recorded
 - window-ready waiting via `--ready-timeout` and `--ready-stable-seconds`
 - a replay delay floor via `--min-click-delay-ms`
 - stronger replay via `--click-burst 2` or `3`
@@ -139,10 +159,12 @@ For a truly non-intrusive smoke run:
 - do not promise success for every engine; some custom render windows still ignore background messages
 
 Rules:
-- first make the route work with `foreground`
+- select the input mode from observed support and the user's foreground/background preference; a working hidden-desktop route does not require a separate foreground run
+- if a requested hidden desktop cannot be created, opened, or used for launch/attachment, stop and report the error; never silently fall back to the Default desktop
+- keep a caller-owned desktop handle open through the entire launch/attach, ready, input, capture, and cleanup scope. The CLI does this with `desktop_scope`; project adapters importing the helpers must use the same context around their whole route (`create=True` only when launching, otherwise open an existing desktop). Closing the last caller handle can make a still-live remote HWND unusable; reopening requires enumerating and reacquiring its window again. Never switch the user's input desktop to work around this.
 - `foreground` must reacquire and verify the target window immediately before every click or key; a one-time `SetForegroundWindow` call is not sufficient because Windows may reject it or another app may steal focus during recorded delays
 - if foreground verification fails, stop the replay instead of sending real input to whichever application is active
-- only then try `postmessage` if the user wants later tests in the background
+- a successful foreground route does not prove background support; verify a `postmessage` replay separately before using it for unattended tests
 - do not promise that `postmessage` works for every engine; many games ignore it
 
 ## Verification strategy
@@ -177,6 +199,7 @@ After the route works, document:
 - expected probe text
 - screenshot output directory
 - what success, failure, and inconclusive mean for the project
+- whether the route was agent-discovered or manually recorded, and the fresh-launch replay evidence
 
 Also add a short human-readable note to the project `QUICKSTART.md`.
 
@@ -188,4 +211,4 @@ It does not imply:
 - full game automation
 - full OCR QA over all assets
 - replacing script extraction or text rebuild work
-- forcing AI to discover the route by blind clicking
+- blind clicking without inspecting the current game state
