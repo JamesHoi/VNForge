@@ -5,7 +5,7 @@ description: Prove and package changed-resource overrides for a localized game w
 
 # Changed-resource overlays
 
-Read project configuration and existing archive/image/text roundtrip evidence. Work in the sandbox; original installs and archives stay read-only. An executable package may still depend on the installed original game. State that dependency explicitly.
+Read project configuration and existing archive/image/text roundtrip evidence. Prove changes in the sandbox; pristine installs and original archives stay read-only. An executable package may still depend on the installed original game. State that dependency explicitly.
 
 ## Discover loading behavior
 
@@ -27,8 +27,18 @@ Build a manifest containing only changed files, logical destination names, sizes
 
 Deploy while the target game is stopped. Back up existing owned replacements before updating them, record ownership, and preserve unknown user files. Do not glob an old build directory or delete a whole resource folder to synchronize it. Maintain a reversible removal/update procedure for exactly the installed patch files.
 
+After sandbox proof, use the explicitly declared writable game delivery directory when delivery is authorized; keep pristine `01_Game/` separate. Verify the actual delivered entry EXE and owned resource manifest there, rather than assuming another sandbox copy proves the user's installed result. Preserve saves, settings and unknown files. An original-language repair must also pass its own requested direct-double-click route; a localized package or diagnostic launch script is not evidence for that variant.
+
 ## Optional single EXE
 
 Choose packaging after loose loading works. For an Enigma package, use the available `enigmavb-release` workflow; another suitable packager is acceptable when its loading and distribution behavior are verified. Include the launcher/patch and changed resources, not complete original archives merely for convenience.
 
-Test from a clean disposable copy of the required base install, with no stray development overlays. Verify first dialogue, localized UI, relevant backlog/voice regression, relative paths, and fallback. Report payload size, original-game dependencies, actual tested scope, and remaining unverified routes. Never equate an EXE build with runtime acceptance.
+A packager may load virtual DLLs from a TLS callback before the original engine's IAT is resolved.
+
+- Compare the original import layout with live IAT values at patch initialization; an import-name RVA is not a resolved function pointer.
+- The outer packed PE may have zero `OriginalFirstThunk` fields. Validate descriptors before walking them, and verify the original engine's slots independently when needed.
+- A guard that skips unresolved imports prevents a bad access but does not prove the required hooks were installed.
+- If initialization is too early, consider a verified original-entrypoint trampoline that runs initialization synchronously on the main thread before engine startup; validate entry bytes and avoid a worker-thread race.
+- Require explicit success for every mandatory hook, then repeat the clean-copy presentation tests. Keep exact titles, hashes, RVAs, live-pointer evidence, and acceptance results in the private project.
+
+Test from a clean disposable copy of the required base install, with no stray development overlays, then verify the declared delivery directory when in scope. Use `galgame-render-regression` for affected dialogue, LOG and original voice playback/replay, save/load default titles, confirmations, slot lists and fresh-launch reload. Verify localized native/system-image UI, relative paths and fallback. Report payload size, original-game dependencies, actual tested scope, and remaining unverified routes. Never equate an EXE build with runtime acceptance.
