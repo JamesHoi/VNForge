@@ -1,10 +1,10 @@
 # Muted background capture on Windows
 
-Start from a validated technical handoff. Read [silent tests](silent-tests.md). Use a new sandbox copy with isolated saves and known startup behavior. Avoid launchers that hand audio to an unowned process. Confirm the window belongs to the launched PID and that all routes keep the caller desktop handle open. Do not activate the foreground or switch desktops to repair a failed test.
+Start from a validated technical handoff. Read [silent tests](silent-tests.md). Use a new sandbox copy with isolated saves and known startup behavior. Avoid launchers that hand audio to an unowned process. Confirm the window belongs to the launched process or a verified same-image child in the private job and that all routes keep the caller desktop handle open. Do not activate the foreground or switch desktops to repair a failed test.
 
 ## Discover compatibility
 
-Run from the skill directory with Python 3.11+, Pillow, pywin32, comtypes, pywinauto and pynput. The route's OCR commands may require additional dependencies. Check dependencies locally before launching. A zero-only audio test can verify session monitoring.
+Run from the skill directory with Python 3.11+, Pillow, pywin32, comtypes, pywinauto, pynput and rapidocr_onnxruntime. Check dependencies locally before launching. A zero-only audio test can verify session monitoring.
 
 ```text
 python -B scripts/test_route_audio.py --silent-check
@@ -15,7 +15,7 @@ python -B scripts/project_route_cli.py smoke --project-root <PROJECT_ROOT> --bac
 
 The standalone probe runs without input and uses a fresh private desktop. Times are offsets after finding a window. `--startup-timeout` bounds that search. `--all-methods` tests the available backends once at each offset. The normal path retries failures and stops at the first usable client frame. `--require-change` requires a material change at each later sample. Use this only when the route predicts movement. A static title can be valid. A cursor blink cannot prove advancement.
 
-Inspect `capture.json`. Exit 0 means all requested samples passed pixel and mute checks. Inspect the frames yourself before accepting the route. An unverified sample or mute yields a blocked result. Keep the nonzero status and all failed attempts. No observed session does not prove silence. Log ownership, device scope, each mute check, errors and exit restoration. Preserve the session record even when graphics initialization fails.
+Read `capture.json` and check `blocking_reasons` for incomplete frames, missing motion, process mismatch or unverified audio. Exit 0 means all requested samples passed pixel and mute checks. Inspect the frames yourself before accepting the route. An unverified sample or mute yields a blocked result. Keep the nonzero status and all failed attempts. Inspect `window_pid`, `window_audio_verified`, and the job's `owned_pids` and `remaining_pids` for a self-relaunching game. A dialog is retained for diagnosis and excluded from the usable sample count. Never equate a static launcher or splash with a verified title or dialogue. No observed session does not prove silence. Log ownership, device scope, each mute check, errors and exit restoration. Preserve the session record even when graphics initialization fails.
 
 ## Choose evidence
 

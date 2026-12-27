@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from PIL import Image
+from owned_game import GameJob
 from pynput import keyboard, mouse
 from pywinauto.application import Application
 from rapidocr_onnxruntime import RapidOCR
@@ -724,18 +725,33 @@ def foreground_click_pywinauto(
     foreground_click_tuned(screen_x, screen_y, button, hold_ms)
 
 
-def launch_game(exe_path: Path, desktop_name: str | None = None) -> subprocess.Popen | DesktopProcess:
+def launch_game(exe_path: Path, desktop_name: str | None = None) -> subprocess.Popen | GameJob:
     if not exe_path.exists():
         raise SystemExit(f"EXE not found: {exe_path}")
     from route_audio import launch_for_route
-    return launch_for_route(launch_process, [str(exe_path)], exe_path.parent, desktop_name)
+    runner = GameJob if desktop_name is not None else launch_process
+    return launch_for_route(runner, [str(exe_path.resolve())], exe_path.resolve().parent, desktop_name)
 
 
 def wait_for_launched_window(process, title, timeout, desktop_name=None) -> WindowInfo:
     desktop_handle = None
     try:
-        # DesktopProcess keeps its creation handle alive across process startup.
+        # Keep the creation handle alive through window discovery and audio cleanup.
         desktop_handle = open_desktop(desktop_name) if desktop_name is not None else None
+        if hasattr(type(process), "game_pids"):
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline and process.poll() is None:
+                pids = process.game_pids()
+                if not pids:
+                    time.sleep(.10)
+                for pid in reversed(pids):
+                    try:
+                        info = find_window_for_pid(pid, title, .45, desktop_handle=desktop_handle)
+                        if process.owns_pid(info.process_id):
+                            return info
+                    except SystemExit:
+                        continue
+            raise SystemExit("No window for the verified game executable in the private job")
         return find_window_for_pid(process.pid, title, timeout, desktop_handle=desktop_handle)
     except BaseException:
         # Window timeout/attachment failure must not orphan our launched child.

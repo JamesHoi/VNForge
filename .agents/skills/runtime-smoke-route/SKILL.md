@@ -152,7 +152,7 @@ Recording schema version 2 stores both the recorder countdown as `timeline.pre_r
 
 ## Background testing
 
-Read [background capture](references/background-capture.md) first. Prefer `scripts/probe_capture.py` on a fresh disposable copy for unknown engines, then `scripts/project_route_cli.py smoke --project-root <PROJECT_ROOT> --background` for the confirmed route. A usable frame must show the expected client area, not a launcher, startup error or transition. Save per-attempt results, including any blocked frame. Internal engine previews are separate diagnostics. Never fall back to a full-desktop grab.
+Read [background capture](references/background-capture.md) first. Prefer `scripts/probe_capture.py` on a fresh disposable copy for unknown engines, then `scripts/project_route_cli.py smoke --project-root <PROJECT_ROOT> --background` for the confirmed route. A usable frame must show the expected client area, not a launcher, startup error or transition. Save per-attempt results, including any blocked frame. Internal engine previews are separate diagnostics. Never fall back to a full-desktop grab. For a self-relaunch, verify the new window and audio PID against the same executable and private test job. Keep the guard active until the job is empty. Record the last observed scene separately from the usable frame count.
 
 The bundled script supports two replay modes:
 - `foreground`: uses real mouse/keyboard input only when a visible interactive run is appropriate

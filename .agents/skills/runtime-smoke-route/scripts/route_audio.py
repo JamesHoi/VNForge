@@ -82,7 +82,13 @@ def mute(p,on):
     if muted(p)!=on:raise RuntimeError("Application mute readback failed")
 
 def owns_session(process,status,pid):
-    if process is None or not pid or process.pid!=pid or process.poll() is not None:return False
+    if process is None or not pid or process.poll() is not None:return False
+    if hasattr(type(process), "owns_pid"):
+        if not process.owns_pid(pid):
+            if pid in process.members():
+                raise RuntimeError("Different executable attempted playback in the private test job")
+            return False
+    elif process.pid!=pid:return False
     if status!=0:raise RuntimeError("Refusing to mute a shared session")
     return True
 
@@ -210,6 +216,8 @@ class Guard:
                 self.record["armed_before_launch"]=True
                 self.owner=fn(*args,**kwargs)
                 self.record["pid"]=self.owner.pid
+                if hasattr(type(self.owner),"game_pids"):
+                    self.record["scope"]="private test job, verified same-executable PIDs only"
                 return self.owner
         except BaseException:
             self.finish()
@@ -221,6 +229,10 @@ class Guard:
         if self.worker.ident is not None:self.worker.join(8)
         if self.worker.is_alive():raise RuntimeError("Audio monitor did not close")
         if self.record["errors"]:raise RuntimeError("Audio check failed "+repr(self.record))
+        if self.owner is not None and hasattr(type(self.owner),"game_pids"):
+            self.record["owned_pids"]=sorted(self.owner.seen)
+            self.record["remaining_pids"]=list(self.owner.members())
+            if self.record["remaining_pids"]:raise RuntimeError("Live process in game job")
         self.record["status"]="verified" if self.check() else "no_session_observed"
         return self.record
 
@@ -234,7 +246,9 @@ def stop_route_owner(pid):
     """Use the retained handle only. Never reopen a PID or close an attached window."""
     scope = _scope.get()
     process = scope.owner if scope is not None else None
-    if process is None or pid <= 0 or pid != process.pid:
+    if process is None or pid <= 0:
+        return False
+    if pid != process.pid and not (hasattr(type(process),"owns_pid") and process.owns_pid(pid)):
         return False
     stop_owned(process)
     return True

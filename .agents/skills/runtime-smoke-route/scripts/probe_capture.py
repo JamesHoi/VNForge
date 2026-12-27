@@ -11,6 +11,7 @@ import sys
 import time
 import uuid
 
+from owned_game import owned_pids
 from route_audio import route_scope
 from windows_desktop_process import desktop_scope
 import window_capture as wc
@@ -30,19 +31,28 @@ def wait_owned(process, handle, timeout, report):
         if code is not None:
             report["exit_code"] = code
             raise RuntimeError(f"game exited before its window, code {code}")
-        try:
-            info = ws.find_window_for_pid(process.pid, None, .5, desktop_handle=handle)
-            report.pop("last_windows", None)
-            return info
-        except SystemExit:
-            report["last_windows"] = []
-            for hwnd in enum_windows_for_desktop(handle):
-                try:
-                    if ws.get_process_id(hwnd) == process.pid:
-                        report["last_windows"].append(dict(hwnd=hwnd, visible=ws.is_window_visible(hwnd),
-                            size=list(ws.get_client_size(hwnd)), window_class=ws.get_class_name(hwnd)))
-                except OSError:
+        live = owned_pids(process)
+        if not live:
+            time.sleep(.10)
+            continue
+        for pid in reversed(live):
+            try:
+                info = ws.find_window_for_pid(pid, None, .45, desktop_handle=handle)
+                if info.process_id not in owned_pids(process):
                     continue
+                report.pop("last_windows", None)
+                report["window_pid"] = info.process_id
+                return info
+            except SystemExit:
+                continue
+        report["last_windows"] = []
+        for hwnd in enum_windows_for_desktop(handle):
+            try:
+                if ws.get_process_id(hwnd) in live:
+                    report["last_windows"].append(dict(hwnd=hwnd, visible=ws.is_window_visible(hwnd),
+                        size=list(ws.get_client_size(hwnd)), window_class=ws.get_class_name(hwnd)))
+            except OSError:
+                continue
     raise RuntimeError("no visible client for owned PID before deadline")
 
 
@@ -122,6 +132,42 @@ def collect_previews(folder, output):
     return previews
 
 
+def assess_samples(data, requested):
+    """Judge the presented frames independently of internal previews or launcher audio."""
+    audio = data.get("audio", {})
+    sessions = audio.get("sessions", [])
+    identified = set(audio.get("owned_pids", [data.get("pid")]))
+    data["verified_mute"] = bool(
+        audio.get("status") == "verified" and audio.get("registered") and
+        audio.get("armed_before_launch") and not audio.get("remaining_pids") and
+        not audio.get("errors") and sessions and all(
+            t.get("pid") and t["pid"] in identified and t.get("checks", 0) >= 2 and
+            t.get("muted") and t.get("restored_after_process_exit") for t in sessions
+        )
+    )
+    frames = [s for s in data["samples"] if s.get("status") == "usable"
+              and s.get("window_class") != "#32770"]
+    data["usable"] = len(frames)
+    window_pids = {s.get("pid") for s in frames}
+    audio_pids = {t.get("pid") for t in sessions}
+    data["window_audio_verified"] = bool(
+        data["verified_mute"] and window_pids and window_pids <= audio_pids
+    )
+    reasons = []
+    if data.get("error"):
+        reasons.append("probe_error")
+    if not frames or len(frames) != requested or len(data["samples"]) != requested:
+        reasons.append("incomplete_client_frames")
+    if not data["verified_mute"]:
+        reasons.append("unverified_mute")
+    elif frames and not data["window_audio_verified"]:
+        reasons.append("window_audio_pid_mismatch")
+    if data.get("require_change") and (len(frames) < 2 or not all(s.get("changed") for s in frames[1:])):
+        reasons.append("expected_change_missing")
+    data["blocking_reasons"] = reasons
+    data["status"] = "blocked" if reasons else "sampled"
+
+
 def probe(exe, output, offsets=(2., 5.), *, all_methods=False, require_change=False, prepare=None,
           startup_timeout=25, read_kag_previews=False):
     exe = exe.resolve(strict=True)
@@ -152,7 +198,9 @@ def probe(exe, output, offsets=(2., 5.), *, all_methods=False, require_change=Fa
                     raise RuntimeError("test process exited")
                 info = wait_owned(process, handle, 3, data)
                 sample = dict(index=i, seconds=round(time.monotonic()-start, 2), hwnd=info.hwnd,
-                              title=info.title, window_class=info.class_name, session_muted=guard.check())
+                              title=info.title, pid=info.process_id, window_class=info.class_name,
+                              session_muted=guard.check() and any(
+                                  t["pid"] == info.process_id for t in guard.record["sessions"]))
                 data["samples"].append(sample)
                 try:
                     image, check = wc.capture(info, name, previous=previous,
@@ -164,7 +212,10 @@ def probe(exe, output, offsets=(2., 5.), *, all_methods=False, require_change=Fa
                     sample.update(file=path.name, sha256=hash_exe(path))
                     sample["changed"] = None if previous is None else wc.evaluate(
                         image, previous=previous, expect_change=True)["valid"]
-                    previous = image
+                    if info.class_name == "#32770":
+                        sample.update(status="dialog", static_labels=dialog_labels(info.hwnd, info.process_id))
+                    else:
+                        previous = image
                 except wc.Unavailable as exc:
                     sample.update(exc.report)
                     sample["other_windows"] = observe_dialogs(info, name, handle, output, i)
@@ -178,16 +229,7 @@ def probe(exe, output, offsets=(2., 5.), *, all_methods=False, require_change=Fa
     finally:
         if guard:
             data["audio"] = guard.record
-        audio = data.get("audio", {})
-        data["verified_mute"] = bool(audio.get("status") == "verified" and audio.get("armed_before_launch")
-            and not audio.get("errors") and audio.get("sessions") and all(
-            t.get("pid") == data.get("pid") and t.get("checks", 0) >= 2 and t.get("muted") and
-            t.get("restored_after_process_exit") for t in audio["sessions"]))
-        usable = sum(s.get("status") == "usable" for s in data["samples"])
-        data["usable"] = usable
-        if not data.get("error") and usable == len(offsets) and data["verified_mute"] and (
-                not require_change or any(s.get("changed") for s in data["samples"])):
-            data["status"] = "sampled"
+        assess_samples(data, len(offsets))
         if read_kag_previews:
             data["diagnostics"] = collect_previews(exe.parent, output)
         report = output / "capture.json"
@@ -210,7 +252,7 @@ def main():
     args = ap.parse_args()
     report = probe(args.exe, args.output, args.at, all_methods=args.all_methods, require_change=args.require_change,
                    startup_timeout=args.startup_timeout, read_kag_previews=args.read_kag_previews)
-    print(json.dumps({k: report[k] for k in ("status", "usable", "verified_mute")}))
+    print(json.dumps({k: report[k] for k in ("status", "usable", "verified_mute", "blocking_reasons")}))
     return 0 if report["status"] == "sampled" else 2
 
 
