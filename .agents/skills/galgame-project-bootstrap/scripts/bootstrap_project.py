@@ -13,7 +13,7 @@ DIRECTORIES = [
     "00_Raw", "01_Game", "02_SandBox", "03_Patch", "04_Workspace",
     "05_RE_Analysis", "06_Translation", "07_Release", "08_Asset",
     "04_Workspace/build/images", "04_Workspace/probe", "06_Translation/images",
-    "08_Asset/extract_txt", "08_Asset/extract_img", "08_Asset/images/original",
+    "08_Asset/extract_txt", "08_Asset/mapping", "08_Asset/extract_img", "08_Asset/images/original",
 ]
 
 
@@ -67,7 +67,11 @@ def project_template(args: argparse.Namespace) -> dict:
         "text": {
             "mode": "manual", "automatic_translation": False,
             "source": "08_Asset/extract_txt", "runtime_output": "04_Workspace/build/text",
-            "encoding": "UTF-8", "constraints": [], "commands": {},
+            "encoding": "UTF-8", "constraints": [
+                "Use pure paired stars and persistent project-wide numeric IDs.",
+                "Keep native controls and the registry outside the translator TXT.",
+                "Restore from validated target rows only and prove an unchanged roundtrip.",
+            ], "commands": {},
         },
         "probe": {
             "policy": "technical-only", "max_dialogue_lines": 1,
@@ -177,7 +181,8 @@ def main() -> int:
             "# Project instructions\n\nRead `project.json` and `pipeline_state.json` first. Keep originals read-only "
             "and mutate runtime files only in `02_SandBox/`. Do not perform bulk or deliverable translation. "
             "The `probe` budget permits at most one early dialogue line and the configured small UI sample solely "
-            "to prove the technical roundtrip. Keep title-specific skills under `.agents/skills/`.\n",
+            "to prove the technical roundtrip. Use clean star pairs with project-wide IDs and a private mapping. "
+            "Keep each game test muted with the per-process guard. Keep title-specific skills under `.agents/skills/`.\n",
             encoding="utf-8",
         )
     ignore = root / ".gitignore"
@@ -185,8 +190,9 @@ def main() -> int:
         ignore.write_text(
             "00_Raw/\n01_Game/\n02_SandBox/\n07_Release/\n"
             "08_Asset/\n04_Workspace/build/\n04_Workspace/logs/\n04_Workspace/ocr_state/output/\n"
+            "04_Workspace/ocr_state/**/screenshots/\n04_Workspace/ocr_state/**/frames/\n"
             "03_Patch/Debug/\n03_Patch/Release/\n03_Patch/x64/\n"
-            "*.exe\n*.dll\n*.pdb\n*.obj\n*.i64\n*.id0\n*.id1\n*.nam\n*.til\n",
+            "*.exe\n*.dll\n*.pdb\n*.obj\n*.ilk\n*.tlog\n*.exp\n*.lib\n*.i64\n*.id0\n*.id1\n*.nam\n*.til\n",
             encoding="utf-8",
         )
     if args.with_patch:

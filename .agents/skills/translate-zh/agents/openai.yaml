@@ -1,0 +1,4 @@
+interface:
+  display_name: "中文翻译与校译"
+  short_description: "查证词义和语境，校准日译中对白的口气、叙述节奏与界面文案"
+  default_prompt: "用 $translate-zh 翻译成自然的简体中文，结合上下文复核指代、语气和术语。"

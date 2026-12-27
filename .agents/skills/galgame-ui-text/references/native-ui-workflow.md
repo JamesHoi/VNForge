@@ -29,7 +29,7 @@ For runtime menus, use identities such as module plus menu resource/creation cal
 
 For dialogs, select the dialog resource/class and control ID together. IDs such as `IDC_STATIC` can repeat; include template index/class/parent identity where needed. For MessageBox, match owner/caller and original caption/body. Preserve formatting tokens (including argument order), line endings, `&`/`&&` mnemonic semantics, `\t` accelerator suffixes, and intentional punctuation. Test keyboard activation as well as mouse selection.
 
-Before building a DLL or modifying the sandbox PE, emit a reviewable mapping with source, target, selector, and handling of encoding/layout. Resolve tooling through `galgame-tool-resolver`; follow `msvc-build`/`setdll-deploy` when applicable. Original files remain read-only.
+Before building a DLL or modifying the sandbox PE, emit a reviewable mapping with source, target, selector, and handling of encoding/layout. Resolve tooling through `galgame-tool-resolver`; follow `msvc-patch-workflow`/`setdll-deploy` when applicable. Original files remain read-only.
 
 When observing a caller-filtered patch, avoid intercepting the patch function's own entry unless the instrumentation preserves the machine return address used by that patch. A tracer may report a normalized caller while the patch's `_ReturnAddress()` sees a trampoline and rejects the call. Compare a fresh run without instrumentation before changing the patch; prefer tracing the original call site, downstream Unicode API, or an internal point after caller validation. Keep an instrumented failure separate from direct-launch acceptance, and do not weaken a valid caller guard to accommodate the diagnostic tool.
 

@@ -13,13 +13,33 @@ VNForge 是一个 Galgame 汉化工程工具箱，包含引擎识别、资源提
 | 项目管理 | 为每个游戏保存配置、进度、命令、分析报告和构建结果 |
 | 引擎识别 | 根据程序、归档格式、资源签名和字符串判断游戏引擎与版本 |
 | 工具发现 | 从统一配置、本地工具库、环境变量和 PATH 中查找可用工具 |
-| 剧本文本 | 解析脚本或归档，导出翻译文本，并把译文写回原格式 |
+| 剧本文本 | 全局七位编号，纯净双星稿，分离控制代码，按原始位置回填并核对文件哈希 |
+| 翻译校对 | 对照分支和回想，保留异译，复用相同段落，维护翻译记忆、术语和人物口吻 |
 | 界面文本 | 处理窗口标题、菜单、对话框、程序内字符串和运行时控件文本 |
 | 图片资源 | 盘点图片文字，导出可编辑 PNG，并重建编辑后的图片资源 |
 | 格式分析 | 分析未知压缩、加密、索引和脚本结构，补充对应的读写实现 |
 | 补丁工程 | 构建 DLL Hook、代理 DLL、资源补丁、文件重定向、编码和字体修复 |
 | 回封测试 | 回封归档或部署松散文件，并在测试目录中检查实际运行效果 |
 | 发布构建 | 整理补丁发布目录，或按需制作单文件版本 |
+
+## 人工翻译
+
+首次导出时，`0000061` 代表本版约定范围内第 61 条可见文本。全项目连续编号。编号、原文和译文以外的信息留在工程侧。下面是一对译好的示例。
+
+```text
+★★0000061★★ 「また明日。」
+☆☆0000061☆☆ 「明天见。」
+```
+
+译者只改 `☆☆` 后的文字，可以改 TXT 文件名、拆并文件、移动整对。请保留编号、原文、上下两行的配对和 UTF-8 编码。回收时检查漏号、重号、原文改动和控制符位置。解析器修正后保留已确认的旧编号，新增内容用新号，匹配不清的单列复核。
+
+- [纯净导出与无损回填](.agents/skills/galgame-text-roundtrip/references/clean-handoff.md)说明如何分开保存初始稿、人工稿和映射。
+- [分支、翻译记忆和校对](.agents/skills/galgame-translation-memory/references/commands.md)说明如何筛出分支差别、复用对照明确的译文，并按每处原有控制代码展开。
+- [中文翻译与校译](.agents/skills/translate-zh/SKILL.md)说明如何核对语境、人物口吻和参照资料。
+
+## 静音与画面检查
+
+测试前只对本次启动的游戏进程准备静音，检查音频会话，退出后核实恢复。优先在隐藏桌面验证，不切换用户桌面。检查客户区尺寸、黑白屏、画面残缺以及操作后预期的变化。能读到引擎图层时可以辅助定位，最终显示仍须单独验证。详见[后台截图](.agents/skills/runtime-smoke-route/references/background-capture.md)和[显示回归](.agents/skills/galgame-render-regression/SKILL.md)。
 
 ## 适配方式
 
@@ -66,7 +86,7 @@ projects/GameXX_标题/
 
 ## 工具环境
 
-项目主要在 Windows 下使用，基础环境为 Python、PowerShell 和 Git。以下外部软件根据项目需要自行安装：
+项目主要在 Windows 下使用，推荐 Python 3.11 或更新版本、PowerShell 和 Git。项目初始化包含[私有 Git 检查](.agents/skills/galgame-project-bootstrap/references/private-git.md)。逆向流程附有 [Crass 插件参考](.agents/skills/galgame-reverse-orchestrator/references/crass-plugins.md)。原生补丁按 [MSVC 补丁工作流](.agents/skills/msvc-patch-workflow/SKILL.md)构建和验证。以下外部软件根据项目需要自行安装：
 
 - **IDA Pro**：分析未知引擎、程序逻辑和资源处理流程。
 - **Visual Studio 2022 / Build Tools**：编译 C/C++ 补丁、Hook 和辅助工具。

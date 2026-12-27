@@ -23,7 +23,17 @@ Reconstruct only the old lettering area, using a known solid background, intact 
 
 Transparency follows the new glyph shape inside the edit region. Preserve RGBA outside the declared regions, and preserve any separate mask or engine-specific alpha convention. Do not require the old glyph alpha itself to remain unchanged.
 
+## Match the original lettering
+
+Compare the actual original and the localized candidate at the same displayed scale, including the full title, smaller badges, watermarks and every linked state. For an inherited edit, keep the earlier localized frame too. Determine whether lettering is live text, a generated label with editable source or a flattened illustration. Update a shared source once for all sizes where possible.
+
+Record the evidence for the original type style and the chosen replacement. Do not claim the exact original font from appearance alone. Compare the skeleton and stroke endings, stroke width relative to character height, interior whitespace, outline width, tracking, line spacing, optical center, angle, glow and edge clearance. Prefer semantically grouped lines with similar weight and rhythm. Avoid stretching a short word or making it disproportionately bold to fill a gap. Preserve intentional hierarchy and language-specific punctuation. Cross-check the title text against window captions, badges, watermark references and about screens, distinguishing other works mentioned there.
+
+Reject lost strokes, chopped outlines or punctuation, accidental changes of font within one style, and obvious weight or spacing drift from the reference. Verify the final rendered screen and the smallest version on the intended background. Retain the side-by-side evidence, a note for deliberate differences, and any uncertainty about the source font.
+
 ## Validate the deliverable
+
+Before a user sees the build, compare every changed title design with the original at native resolution. Measure fill weight separately from outline width relative to the same canvas height. Inspect the small logo, history watermark, labels and unlock states as well as the large title. Explain intentional differences. Use galgame-render-regression for reproducible frame comparisons and runtime-smoke-route for per-process mute throughout each test. Check restoration after exit, leaving the shipped audio unchanged.
 
 Save a project-local edit recipe or layered source with font identity, text, regions, frame/state mapping, and source/output hashes. Check exact dimensions, file mode constraints, and unchanged pixels outside the allowed regions. Inspect full-size output and transparent edges on contrasting backgrounds.
 

@@ -12,7 +12,7 @@ import warnings
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from PIL import Image, ImageGrab
+from PIL import Image
 from pynput import keyboard, mouse
 from pywinauto.application import Application
 from rapidocr_onnxruntime import RapidOCR
@@ -27,6 +27,7 @@ warnings.filterwarnings(
 DEFAULT_RECORDING = Path("04_Workspace") / "ocr_state" / "entry_recording.json"
 DEFAULT_OUTPUT_DIR = Path("08_Asset") / "ocr"
 DEFAULT_DESKTOP_NAME = "CodexSmokeDesktop"
+ROUTE_AUDIO_GUARD_VERSION = 1
 STOP_KEY = keyboard.Key.f8
 IGNORE_WINDOW_CLASSES = {
     "CASCADIA_HOSTING_WINDOW_CLASS",
@@ -452,6 +453,8 @@ def child_window_from_client_point(hwnd: int, client_x: int, client_y: int) -> t
 
 
 def refresh_window_info(info: WindowInfo) -> WindowInfo:
+    if info.process_id and get_process_id(info.hwnd) != info.process_id:
+        raise OSError("window owner changed")
     left, top, right, bottom = get_window_rect(info.hwnd)
     return WindowInfo(
         hwnd=info.hwnd,
@@ -472,7 +475,7 @@ def refresh_or_reacquire_window(
     desktop_name: str | None = None,
     timeout_seconds: float = 5.0,
 ) -> WindowInfo:
-    if is_window(info.hwnd):
+    if is_window(info.hwnd) and (not info.process_id or get_process_id(info.hwnd) == info.process_id):
         try:
             refreshed = refresh_window_info(info)
             get_client_size(refreshed.hwnd)
@@ -573,75 +576,20 @@ def get_client_rect_screen(hwnd: int) -> tuple[int, int, int, int]:
 
 
 def capture_window_image_printwindow(info: WindowInfo) -> Image.Image | None:
-    width = info.right - info.left
-    height = info.bottom - info.top
-    if width <= 0 or height <= 0:
+    """Legacy full-window adapter. Keep coordinates compatible with old project routes."""
+    import window_capture as capture
+    try:
+        pid = info.process_id or capture.process_identity(info.hwnd)
+        with capture.target_dpi(info.hwnd):
+            return capture.gdi(info.hwnd, pid, "print-full", whole=True).convert("RGBA")
+    except OSError:
         return None
 
-    hwnd_dc = user32().GetWindowDC(info.hwnd)
-    if not hwnd_dc:
-        return None
 
-    gdi32 = ctypes.windll.gdi32
-    mem_dc = gdi32.CreateCompatibleDC(hwnd_dc)
-    bitmap = gdi32.CreateCompatibleBitmap(hwnd_dc, width, height)
-    if not mem_dc or not bitmap:
-        if bitmap:
-            gdi32.DeleteObject(bitmap)
-        if mem_dc:
-            gdi32.DeleteDC(mem_dc)
-        user32().ReleaseDC(info.hwnd, hwnd_dc)
-        return None
-
-    gdi32.SelectObject(mem_dc, bitmap)
-    rendered = bool(user32().PrintWindow(info.hwnd, mem_dc, 0x00000002))
-    if not rendered:
-        gdi32.BitBlt(mem_dc, 0, 0, width, height, hwnd_dc, 0, 0, 0x00CC0020)
-
-    class BITMAPINFOHEADER(ctypes.Structure):
-        _fields_ = [
-            ("biSize", ctypes.wintypes.DWORD),
-            ("biWidth", ctypes.wintypes.LONG),
-            ("biHeight", ctypes.wintypes.LONG),
-            ("biPlanes", ctypes.wintypes.WORD),
-            ("biBitCount", ctypes.wintypes.WORD),
-            ("biCompression", ctypes.wintypes.DWORD),
-            ("biSizeImage", ctypes.wintypes.DWORD),
-            ("biXPelsPerMeter", ctypes.wintypes.LONG),
-            ("biYPelsPerMeter", ctypes.wintypes.LONG),
-            ("biClrUsed", ctypes.wintypes.DWORD),
-            ("biClrImportant", ctypes.wintypes.DWORD),
-        ]
-
-    class BITMAPINFO(ctypes.Structure):
-        _fields_ = [("bmiHeader", BITMAPINFOHEADER), ("bmiColors", ctypes.wintypes.DWORD * 3)]
-
-    bmi = BITMAPINFO()
-    bmi.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
-    bmi.bmiHeader.biWidth = width
-    bmi.bmiHeader.biHeight = -height
-    bmi.bmiHeader.biPlanes = 1
-    bmi.bmiHeader.biBitCount = 32
-    bmi.bmiHeader.biCompression = 0
-
-    size = width * height * 4
-    buffer = (ctypes.c_byte * size)()
-    rows = gdi32.GetDIBits(mem_dc, bitmap, 0, height, ctypes.byref(buffer), ctypes.byref(bmi), 0)
-
-    user32().ReleaseDC(info.hwnd, hwnd_dc)
-    gdi32.DeleteObject(bitmap)
-    gdi32.DeleteDC(mem_dc)
-
-    if rows == 0:
-        return None
-    return Image.frombuffer("RGBA", (width, height), bytes(buffer), "raw", "BGRA", 0, 1)
-
-
-def capture_window_image(info: WindowInfo) -> Image.Image:
-    image = capture_window_image_printwindow(info)
-    if image is not None:
-        return image
-    return ImageGrab.grab(bbox=(info.left, info.top, info.right, info.bottom))
+def capture_window_image(info: WindowInfo, desktop_name: str | None = None) -> Image.Image:
+    """Bounded, validated client capture. Never read the user's desktop pixels."""
+    from window_capture import route_image
+    return route_image(info, desktop_name)
 
 
 def normalize_key(key_obj) -> str | None:
@@ -705,24 +653,10 @@ def close_window(hwnd: int) -> None:
     user32().PostMessageW(hwnd, WM_CLOSE, 0, 0)
 
 
-def terminate_process(pid: int) -> None:
-    if pid <= 0:
-        return
-    kernel32 = ctypes.windll.kernel32
-    handle = kernel32.OpenProcess(PROCESS_TERMINATE, False, pid)
-    if not handle:
-        return
-    try:
-        kernel32.TerminateProcess(handle, 0)
-    finally:
-        kernel32.CloseHandle(handle)
-
-
 def force_close_window(info: WindowInfo) -> None:
-    try:
-        Application(backend="win32").connect(process=info.process_id, timeout=1).kill(soft=False)
-    except Exception:
-        terminate_process(info.process_id)
+    from route_audio import stop_route_owner
+    if not stop_route_owner(info.process_id):
+        print("Detached without closing an unowned window")
 
 
 def foreground_click(screen_x: int, screen_y: int, button: str) -> None:
@@ -793,7 +727,8 @@ def foreground_click_pywinauto(
 def launch_game(exe_path: Path, desktop_name: str | None = None) -> subprocess.Popen | DesktopProcess:
     if not exe_path.exists():
         raise SystemExit(f"EXE not found: {exe_path}")
-    return launch_process([str(exe_path)], exe_path.parent, desktop_name)
+    from route_audio import launch_for_route
+    return launch_for_route(launch_process, [str(exe_path)], exe_path.parent, desktop_name)
 
 
 def wait_for_launched_window(process, title, timeout, desktop_name=None) -> WindowInfo:
@@ -811,7 +746,7 @@ def wait_for_launched_window(process, title, timeout, desktop_name=None) -> Wind
         try:
             close_desktop(desktop_handle)
         finally:
-            if isinstance(process, DesktopProcess):
+            if isinstance(process, DesktopProcess) and not getattr(process, "_route_audio", None):
                 process.close()
 
 
@@ -1019,6 +954,8 @@ def replay_events(
     min_click_delay_ms: int = 0,
     desktop_name: str | None = None,
 ) -> WindowInfo:
+    if desktop_name and input_mode != "postmessage":
+        raise ValueError("A hidden desktop requires background input")
     data = load_recording(path)
     title = window_title or data["window_title"]
     desktop_handle = open_desktop(desktop_name) if desktop_name is not None else None
@@ -1229,7 +1166,7 @@ def smoke_test(
                 min_client_width=min_client_width,
                 min_client_height=min_client_height,
             )
-            if input_mode == "foreground":
+            if input_mode == "foreground" and not desktop_name:
                 focus_window(info)
             if startup_delay:
                 time.sleep(startup_delay)
@@ -1237,8 +1174,11 @@ def smoke_test(
             time.sleep(settle_seconds)
         timestamp = time.strftime("%Y%m%d-%H%M%S")
         screenshot_path = output_dir / f"smoke-{timestamp}.png"
-        capture_window_image(info).save(screenshot_path)
+        info = refresh_or_reacquire_window(info, window_title, desktop_name=desktop_name)
+        image = capture_window_image(info)
+        image.save(screenshot_path)
         ocr_payload = run_ocr(screenshot_path, min_confidence=min_confidence)
+        ocr_payload["capture"] = image.info.get("route_capture")
         ocr_payload["window_title"] = info.title
         ocr_payload["expected"] = expected
         ocr_payload["screenshot"] = str(screenshot_path)
@@ -1331,13 +1271,32 @@ def main(argv: list[str]) -> int:
     p_smoke.add_argument("--desktop-name", type=validate_desktop_name, default=None)
     p_smoke.add_argument("--keep-open", action="store_true")
 
+    p_replay.add_argument("--keep-open", action="store_true", help="Keep the process muted until it closes")
+    p_capture.add_argument("--keep-open", action="store_true", help="Keep the process muted until it closes")
+    import window_capture as capture
+    for command in (p_capture, p_smoke):
+        command.add_argument("--capture-report", type=Path, help="New per-attempt JSON report")
+        command.add_argument("--capture-method", choices=capture.METHODS, help="Pin one validated backend")
+        command.add_argument("--changed-from", type=Path, help="Require change from this valid client PNG")
     args = parser.parse_args(argv)
+    if args.cmd == "record" and getattr(args, "desktop_name", None):
+        parser.error("interactive recording requires a visible desktop")
+    if getattr(args, "desktop_name", None) and args.cmd in ("smoke", "replay"):
+        args.input_mode = "postmessage"
+    if getattr(args, "capture_report", None) and args.capture_report.exists():
+        parser.error("capture report already exists")
 
     # Retain caller desktop access until replay/capture/cleanup has finished.
     # Opening and closing a handle only around enumeration invalidates remote
     # HWND access after that last caller handle is released.
-    with desktop_scope(getattr(args, "desktop_name", None), create=getattr(args, "exe", None) is not None):
-        return run_command(args)
+    with capture.route_options(args), desktop_scope(
+        getattr(args, "desktop_name", None), create=getattr(args, "exe", None) is not None
+    ):
+        if getattr(args, "exe", None) is None:
+            return run_command(args)
+        from route_audio import route_scope
+        with route_scope(args.exe, getattr(args, "keep_open", False)):
+            return run_command(args)
 
 
 def run_command(args) -> int:
@@ -1349,7 +1308,7 @@ def run_command(args) -> int:
             args.countdown,
             args.exe,
             args.window_timeout,
-            close_on_stop=not args.keep_open,
+            close_on_stop=args.exe is not None and not args.keep_open,
             ready_timeout=args.ready_timeout,
             ready_stable_seconds=args.ready_stable_seconds,
             min_client_width=args.min_client_width,

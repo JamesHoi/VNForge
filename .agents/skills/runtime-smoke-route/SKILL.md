@@ -1,9 +1,13 @@
 ---
 name: runtime-smoke-route
-description: Discover and save a reusable galgame smoke-test route with screenshot-guided agent interaction, then replay it for screenshot and optional OCR verification. Keep human record/F8 as a fallback or explicit preference. Use when verifying real in-game text from a sandbox build.
+description: Run muted visual-novel tests, discover a screenshot-guided route and verify real in-game rendering. Use for launches, first-dialogue probes, replay, recording, capture, smoke checks and retests.
 ---
 
 # Runtime Smoke Route
+
+## Before any launch
+
+Use [silent tests](references/silent-tests.md) for every test, including an original build, a packaging check, a retry, a movie and an audio test. Arm the per-process guard before launching. Confirm mute and wait for the owned process to exit before verifying restoration. A hidden desktop alone does not silence audio. Never mute the device, another app, a user-owned process or the released game. With no working guard, continue offline work and repair the test path before launching.
 
 ## Overview
 
@@ -112,7 +116,7 @@ python <GALGAME_ROOT>/.agents/skills/runtime-smoke-route/scripts/project_route_c
 Optional:
 - `--config <PROJECT_ROOT>/04_Workspace/ocr_state/route_config.json`
 - `--dry-run`
-- `--keep-open` for smoke only when the user explicitly wants the launched game left running after screenshot/OCR
+- `--keep-open` only on an explicit request. The guard stays active and the CLI waits for the owned game to exit. The default CLI releases the test process after its command.
 
 Useful options:
 - `--desktop-name`: launch and search the game on a separate hidden Windows desktop so the smoke run does not appear on the user's current desktop
@@ -148,8 +152,10 @@ Recording schema version 2 stores both the recorder countdown as `timeline.pre_r
 
 ## Background testing
 
+Read [background capture](references/background-capture.md) first. Prefer `scripts/probe_capture.py` on a fresh disposable copy for unknown engines, then `scripts/project_route_cli.py smoke --project-root <PROJECT_ROOT> --background` for the confirmed route. A usable frame must show the expected client area, not a launcher, startup error or transition. Save per-attempt results, including any blocked frame. Internal engine previews are separate diagnostics. Never fall back to a full-desktop grab.
+
 The bundled script supports two replay modes:
-- `foreground`: focuses the window and replays real mouse/keyboard input; this is the default reliable path
+- `foreground`: uses real mouse/keyboard input only when a visible interactive run is appropriate
 - `postmessage`: best-effort background replay for standard Win32 windows
 
 For a truly non-intrusive smoke run:
@@ -168,6 +174,8 @@ Rules:
 - do not promise that `postmessage` works for every engine; many games ignore it
 
 ## Verification strategy
+
+A first-line probe confirms navigation only. For a localized build use galgame-render-regression before reporting success. Compare original-size screenshots, not just OCR. Check terminal punctuation, font consistency, LOG and the original title design proactively. Save the session evidence with each test result.
 
 The most useful smoke verification path is:
 1. inject one obvious early probe line

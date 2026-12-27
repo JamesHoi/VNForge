@@ -25,7 +25,7 @@ python tools/automation/pipeline_state.py set-stage <PROJECT_ROOT> <stage> <stat
 ## Ordered closure
 
 1. Project bootstrap
-   - Create the v2 schema, standard paths, nested instructions, local ignore rules, and state file.
+   - Use `galgame-project-bootstrap` to create the v2 schema, standard paths, nested instructions, private Git baseline and state file. Verify both the local ignore rules and the public repository boundary.
    - Use the supplied playable install, or `galgame-install-media` to prepare the user's existing local installation materials when needed. Originals remain read-only.
 2. Engine identification
    - Combine executable/archive evidence with VNDB, Kungal, and general web research.
@@ -35,6 +35,7 @@ python tools/automation/pipeline_state.py set-stage <PROJECT_ROOT> <stage> <stat
    - Confirm both reading and writing capability. Record missing pieces.
 4. One-line text probe
    - First pass the `galgame-text-roundtrip` handoff gate: as soon as stable records are extracted, export translator-facing UTF-8 `★★ source` / `☆☆ target` TXT under `08_Asset/extract_txt/`, initialize targets from sources, and validate the directory. The extractor's intermediate format does not need to be JSON.
+   - Use one persistent seven-digit occurrence ID per visible record across the agreed edition. Keep control tokens, original byte and record anchors, native keys, source hashes and the high-water mark in a private `08_Asset/mapping/<revision>` snapshot. Follow the [clean handoff guide](../.agents/skills/galgame-text-roundtrip/references/clean-handoff.md). Preserve previous drafts and ambiguous migrations. Match returns by global ID and original, independent of TXT names or pair order. Verify an unchanged byte roundtrip before testing edits.
    - Do not begin probe editing, archive rebuilding, or runtime testing while only a machine catalog, decoded buffer, console dump, or loose plaintext exists.
    - Extract a safe early script, change at most one dialogue line within `probe.max_dialogue_lines`, rebuild, deploy, and preserve the command.
    - Use the exact record reached by the saved baseline route. Prove decoded bytes, text/control dispatch, glyph/layout input, and the final presentation path; plaintext in memory is not sufficient.
@@ -55,9 +56,11 @@ python tools/automation/pipeline_state.py set-stage <PROJECT_ROOT> <stage> <stat
    - Reuse a verified saved route, or have the agent discover the shortest path to the first dialogue line from screenshots and save the actual inputs. Verify the saved route by replaying from a fresh launch.
    - For observed startup logos/movies, try a single skip input and re-check the screen before accepting a long playback wait. Keep the slow route until a shorter fresh-launch replay reaches the same first dialogue; do not blindly continue skipping into menus or dialogue.
    - Prefer hidden-desktop capture and background input when they work and fit the user's preference. Keep the existing human `record`/F8 flow as a fallback for a concrete capture/input/navigation blocker or an explicit manual preference; missing human recording alone is not a reason to stop.
+   - Use `msvc-patch-workflow` for native builds. For every game launch, including baseline and packaged builds, arm the single-process guard before launch, verify the correct audio session and restore it after exit. Do not change device settings. Use [background capture](../.agents/skills/runtime-smoke-route/references/background-capture.md) and reject empty, clipped or stale frames. A layer preview, modal or logo cannot confirm the final dialogue.
    - Verify title/UI as applicable, the one-line text probe, and image loading. For a text-rendering failure, record the first broken boundary among decode, dispatch, glyph, and presentation rather than reporting only that the screenshot is blank.
    - Record success, failure, or a concrete blocker.
 9. Complete-localization regression and delivery, when authorized
+   - Use `galgame-translation-memory` for [private reference tables and reviewed assignment](../.agents/skills/galgame-translation-memory/references/commands.md). Compare sibling branches and replay scripts, inspect exceptions, share only exact supported matches and expand back to every original occurrence. Follow `translate-zh` for Chinese editorial work. Keep imported drafts and human approvals separate.
    - Reconcile every scenario batch and explicit exclusion with the merged build; report body text, repeated speaker names/choices, native UI and system-image coverage separately. Structural import success does not establish semantic accuracy or visual acceptance.
    - Use `galgame-render-regression` for normal/continued dialogue, speaker labels, choices and LOG/history. Verify original voiced dialogue during ordinary advancement and original voice replay from LOG where supported; missing or substituted audio is not a passing result.
    - Save into an unused test slot and inspect the generated default title, save/overwrite and load confirmations, and the save/load list. Close the game, relaunch, re-open the list and load that slot. Confirm persisted titles are readable and the expected dialogue/voice state resumes. Preserve existing saves and identify test-created files.
@@ -66,6 +69,8 @@ python tools/automation/pipeline_state.py set-stage <PROJECT_ROOT> <stage> <stat
 When every technical stage is `complete` or `not_applicable`, the technical state becomes `waiting-for-human-translation-and-art`. For a technical-only task this is the terminal target. If full translation is authorized, continue the agreed work and track its coverage, exclusions, build and acceptance evidence separately in existing project state fields or private reports; do not treat the technical state as full-localization completion or invent an incompatible schema state. After reviewed files arrive, reuse the proven import/rebuild/deploy commands.
 
 ## Reverse escalation
+
+For an existing Crass archive handler, consult the [plugin reference](../.agents/skills/galgame-reverse-orchestrator/references/crass-plugins.md) before preparing a new tool.
 
 For startup crashes, silent exits, hangs, or obsolete media/license dependencies, use `galgame-legacy-startup`. Prefer an applicable official compatibility update after verifying its edition and prerequisite data; a changed executable establishes a new baseline whose resources, addresses, and route must be revalidated. Diagnose the actual failing boundary and continue bounded local reverse engineering when needed. When localization is also authorized, verify separate original-language repair and localized variants from the same accepted repair implementation, each with a fresh direct launch through its first dialogue. A compatibility-only request requires only the original-language repair and does not authorize translation. Startup diagnostics may precede extraction; in a localization task, they do not waive the later text-handoff gate or count as localization completion.
 

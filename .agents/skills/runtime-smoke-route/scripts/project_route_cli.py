@@ -107,6 +107,10 @@ def build_command(mode: str, project_root: Path, config: dict) -> list[str]:
         add_option(command, "--click-burst", smoke_cfg.get("click_burst", 1))
         add_option(command, "--click-hold-ms", smoke_cfg.get("click_hold_ms", 30))
         add_option(command, "--click-interval-ms", smoke_cfg.get("click_interval_ms", 60))
+        add_option(command, "--capture-method", smoke_cfg.get("capture_method"))
+        for key in ("capture_report", "changed_from"):
+            if smoke_cfg.get(key):
+                add_option(command, "--" + key.replace("_", "-"), resolve_project_path(project_root, smoke_cfg[key]))
         if smoke_cfg.get("no_replay", False):
             command.append("--no-replay")
         return command
@@ -120,6 +124,8 @@ def main() -> int:
     parser.add_argument("--project-root", type=Path, default=Path.cwd())
     parser.add_argument("--config", type=Path, default=None, help="Project-local config JSON; defaults to 04_Workspace/ocr_state/route_config.json")
     parser.add_argument("--dry-run", action="store_true", help="Print the resolved command instead of running it")
+    parser.add_argument("--background", action="store_true",
+                        help="Run replay/smoke on a private desktop using postmessage")
     args = parser.parse_args()
 
     project_root = args.project_root.resolve()
@@ -128,6 +134,12 @@ def main() -> int:
         raise FileNotFoundError(f"Missing route config: {config_path}")
 
     config = load_config(config_path)
+    if args.background:
+        if args.mode == "record":
+            parser.error("interactive recording needs manual input on the visible desktop")
+        import uuid
+        settings = config.setdefault(args.mode, {})
+        settings.update(input_mode="postmessage", desktop_name="Route_" + uuid.uuid4().hex)
     command = build_command(args.mode, project_root, config)
 
     if args.dry_run:

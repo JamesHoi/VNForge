@@ -1,11 +1,15 @@
 ---
 name: galgame-reverse-orchestrator
-description: Orchestrate authorized galgame reverse engineering from static IDA-NO-MCP evidence to dynamic Frida tracing, IDAPython debugging, structure recovery, symbol work, or Unicorn emulation. Use when an engine/tool workflow is blocked by unknown parsing, encryption, decompression, runtime-generated text, indirect calls, packing, unstable addresses, unexplained legacy startup failures, or behavior that static decompilation cannot explain; also use when rebuilt dialogue is correct in an archive or decoded buffer but renders blank, garbled, truncated, skipped, or never reaches a text/glyph API, especially across CP932-to-CP936 localization.
+description: Investigate crass archive plugins and orchestrate authorized galgame reverse engineering from static IDA-NO-MCP evidence to dynamic Frida tracing, IDAPython debugging, structure recovery, symbol work, or Unicorn emulation. Use when an engine/tool workflow is blocked by unknown parsing, encryption, decompression, runtime-generated text, indirect calls, packing, unstable addresses, unexplained legacy startup failures, or behavior that static decompilation cannot explain; also use when rebuilt dialogue is correct in an archive or decoded buffer but renders blank, garbled, truncated, skipped, or never reaches a text/glyph API, especially across CP932-to-CP936 localization.
 ---
 
 # Galgame Reverse Orchestrator
 
 Work on the user's game and tools only. Preserve original files and use module-relative addresses in all durable notes.
+
+## Existing archive handlers
+
+For a matching crass plugin or an unfamiliar `.cui` or `.loc` module, use [crass plugin triage](references/crass-plugins.md) before a new format implementation. Preserve the independent proof of import and rebuild.
 
 ## Legacy startup blockers
 

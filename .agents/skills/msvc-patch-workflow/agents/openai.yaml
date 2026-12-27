@@ -1,0 +1,4 @@
+interface:
+  display_name: "MSVC Patch Workflow"
+  short_description: "Build and verify Windows localization patches"
+  default_prompt: "Use $msvc-patch-workflow to build and verify the selected Visual C++ patch or helper."

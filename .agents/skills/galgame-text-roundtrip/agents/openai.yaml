@@ -1,4 +1,4 @@
 interface:
   display_name: "Galgame Text Roundtrip"
-  short_description: "Export and validate translator-facing star TXT"
-  default_prompt: "Use $galgame-text-roundtrip to export validated star-pair TXT before any runtime probe."
+  short_description: "Restore clean star TXT by persistent global ID"
+  default_prompt: "Use $galgame-text-roundtrip to export clean star pairs and verify a lossless restore before any runtime probe."

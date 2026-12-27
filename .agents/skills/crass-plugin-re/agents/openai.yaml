@@ -1,4 +1,0 @@
-interface:
-  display_name: "Crass Plugin RE"
-  short_description: "Reverse crass PE plugins and format handlers"
-  default_prompt: "Use $crass-plugin-re to inspect the matching crass plugin before reimplementing this format."

@@ -1,4 +1,0 @@
-interface:
-  display_name: "MSVC Build"
-  short_description: "Build Visual C++ patches from the command line"
-  default_prompt: "Use $msvc-build to build this patch project with the correct architecture and encoding."

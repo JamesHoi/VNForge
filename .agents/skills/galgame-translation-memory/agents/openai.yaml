@@ -1,0 +1,4 @@
+interface:
+  display_name: "Galgame Translation Memory"
+  short_description: "Review terminology, character voice and branch variants"
+  default_prompt: "Use $galgame-translation-memory to compare branches, prepare a clean assignment, and verify the returned edits."

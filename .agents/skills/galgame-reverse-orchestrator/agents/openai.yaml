@@ -1,4 +1,4 @@
 interface:
   display_name: "Galgame Reverse Orchestrator"
-  short_description: "Escalate static analysis to dynamic evidence"
+  short_description: "Inspect archive plugins and trace engine behavior"
   default_prompt: "Use $galgame-reverse-orchestrator to answer this binary question with reproducible static and dynamic evidence."

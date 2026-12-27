@@ -1,4 +1,0 @@
-interface:
-  display_name: "Project Git Baseline"
-  short_description: "Create a safe per-game Git baseline"
-  default_prompt: "Use $project-git-baseline to initialize this game project without tracking raw or generated binaries."

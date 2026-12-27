@@ -1,0 +1,28 @@
+// Test-copy only. Append after initialization in a compatible KAG startup script.
+// The composited layer is diagnostic evidence only. No file in a release may depend on it.
+var vnfPreviewIndex = 0;
+var vnfPreviewClock = void;
+function vnfPreviewTick()
+{
+    vnfPreviewIndex++;
+    if (vnfPreviewIndex >= 6) vnfPreviewClock.enabled = false;
+    if (kag === void || kag === null) return;
+    var probeLayer = void;
+    try
+    {
+        probeLayer = new Layer(kag, kag.primaryLayer);
+        probeLayer.visible = false;
+        probeLayer.setImageSize(kag.scWidth, kag.scHeight);
+        probeLayer.face = dfAlpha;
+        probeLayer.piledCopy(0, 0, kag.fore.base, 0, 0, kag.scWidth, kag.scHeight);
+        probeLayer.saveLayerImage(System.exePath + "vnf-preview-" + vnfPreviewIndex + ".bmp", "bmp24");
+    }
+    catch (e)
+    {
+        Debug.message("Layer preview unavailable: " + e.message);
+    }
+    if (probeLayer !== void) invalidate probeLayer;
+}
+vnfPreviewClock = new Timer(vnfPreviewTick, "");
+vnfPreviewClock.interval = 3000;
+vnfPreviewClock.enabled = true;
